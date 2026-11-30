@@ -5,6 +5,7 @@ import '../models/daily_task.dart';
 import '../models/doctor_note.dart';
 import '../models/gait_session.dart';
 import '../models/treatment_event.dart';
+import 'mock_exercises.dart';
 
 /// Cihaz ve sunucu hazır olana kadar kullanılan ÖRNEK veriler.
 /// Gerçek veri gelince ekranlar değişmez, sadece bu kaynak değişir.
@@ -66,22 +67,18 @@ abstract final class MockData {
   static const weeklyExerciseDone = 4;
   static const weeklyExerciseTarget = 7;
 
+  /// Bugünün görevleri. Egzersizler, fizyoterapistin bugün atadıklarından gelir.
   static final List<DailyTask> todayTasks = [
+    for (final e in MockExercises.all.where((e) => e.assignedToday))
+      DailyTask(
+        id: 'ex_${e.id}',
+        type: TaskType.exercise,
+        title: e.name,
+        detail: e.dose,
+        exerciseId: e.id,
+      ),
     const DailyTask(
-      id: 't1',
-      type: TaskType.exercise,
-      title: 'Baldır germe',
-      detail: '3 × 30 sn',
-      done: true,
-    ),
-    const DailyTask(
-      id: 't2',
-      type: TaskType.exercise,
-      title: 'Topuk-parmak sallanma',
-      detail: '10 tekrar',
-    ),
-    const DailyTask(
-      id: 't3',
+      id: 't_orthosis',
       type: TaskType.orthosis,
       title: 'Ortez takma',
       detail: 'Günde 6 saat',
