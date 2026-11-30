@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
 
 import '../../core/theme/app_colors.dart';
-import '../../data/mock/mock_exercises.dart';
+import '../../data/app_data.dart';
+import '../../data/mock/mock_data.dart';
+import '../../data/models/care_plan.dart';
 import '../../data/models/exercise.dart';
 import '../../data/stores/exercise_store.dart';
 import '../../l10n/s.dart';
@@ -17,7 +19,7 @@ class ExercisesScreen extends StatefulWidget {
 }
 
 class _ExercisesScreenState extends State<ExercisesScreen> {
-  ExerciseCategory? _category; // null = bugünün programı
+  ExerciseCategory? _category; // null = bugünün programı, değilse tüm programdan o kategori
   final _store = ExerciseStore.instance;
 
   @override
@@ -25,8 +27,10 @@ class _ExercisesScreenState extends State<ExercisesScreen> {
     final theme = Theme.of(context);
     final s = S.of(context);
     final muted = theme.colorScheme.onSurfaceVariant;
-    final todays = MockExercises.all.where((e) => e.assignedToday).toList();
+    final plan = AppData.plan;
     final today = DateTime.now().weekday;
+    // Fizyoterapistin bugüne atadıkları (web panelinden gelen plandan).
+    final todays = plan.exercisesOn(today);
 
     Widget chip(String label, ExerciseCategory? c) => ChoiceChip(
           label: Text(label),
@@ -48,7 +52,7 @@ class _ExercisesScreenState extends State<ExercisesScreen> {
           final doneToday = todays.where((e) => done.contains(e.id)).length;
           final list = _category == null
               ? todays
-              : MockExercises.all.where((e) => e.category == _category).toList();
+              : plan.exercises.where((e) => e.category == _category).toList();
 
           return ListView(
             padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
@@ -76,7 +80,7 @@ class _ExercisesScreenState extends State<ExercisesScreen> {
                         ),
                       ),
                       const SizedBox(height: 8),
-                      Text(s.t('ex.program', {'name': MockExercises.physioName}),
+                      Text(s.t('ex.program', {'name': plan.team.physiotherapist}),
                           style: theme.textTheme.bodySmall?.copyWith(color: muted)),
                     ],
                   ),
@@ -96,7 +100,7 @@ class _ExercisesScreenState extends State<ExercisesScreen> {
                               ?.copyWith(fontWeight: FontWeight.w700)),
                       const SizedBox(height: 12),
                       WeekStreak(
-                        doneWeekdays: MockExercises.doneWeekdays,
+                        doneWeekdays: MockData.exerciseDoneWeekdays,
                         today: today,
                         todayDone: todays.isNotEmpty && doneToday == todays.length,
                       ),
@@ -116,6 +120,13 @@ class _ExercisesScreenState extends State<ExercisesScreen> {
               ),
               const SizedBox(height: 10),
 
+              if (list.isEmpty)
+                Padding(
+                  padding: const EdgeInsets.all(24),
+                  child: Text(s.t('ex.noneToday'),
+                      textAlign: TextAlign.center,
+                      style: theme.textTheme.bodyMedium?.copyWith(color: muted)),
+                ),
               for (final e in list) ...[
                 _ExerciseTile(
                   exercise: e,
@@ -139,7 +150,7 @@ class _ExerciseTile extends StatelessWidget {
     required this.onToggle,
   });
 
-  final Exercise exercise;
+  final AssignedExercise exercise;
   final bool done;
   final VoidCallback onToggle;
 
@@ -187,6 +198,8 @@ class _ExerciseTile extends StatelessWidget {
                         )),
                     const SizedBox(height: 2),
                     Text('${exercise.category.label(s)} · ${exercise.dose(s)}',
+                        style: theme.textTheme.bodySmall?.copyWith(color: muted)),
+                    Text(exercise.daysText(s),
                         style: theme.textTheme.bodySmall?.copyWith(color: muted)),
                   ],
                 ),

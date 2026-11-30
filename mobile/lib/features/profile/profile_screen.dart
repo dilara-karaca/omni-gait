@@ -1,9 +1,10 @@
 import 'package:flutter/material.dart';
 
 import '../../core/theme/app_colors.dart';
+import '../../data/app_data.dart';
 import '../../data/mock/mock_data.dart';
-import '../../data/mock/mock_exercises.dart';
 import '../../data/models/child_profile.dart';
+import '../../data/stores/reminder_prefs.dart';
 import '../../l10n/locale_controller.dart';
 import '../../l10n/s.dart';
 import '../../shared/widgets/date_block.dart';
@@ -19,10 +20,8 @@ class ProfileScreen extends StatefulWidget {
 }
 
 class _ProfileScreenState extends State<ProfileScreen> {
-  // Hatırlatıcı ve ayarlar şimdilik uygulama açıkken tutulur.
-  bool _remOrthosis = true;
-  bool _remExercise = true;
-  bool _remMedicine = false;
+  // Ayarlar şimdilik uygulama açıkken tutulur.
+  final _prefs = ReminderPrefs.instance;
   bool _notifications = true;
   bool _shareWithDoctor = true;
 
@@ -98,10 +97,16 @@ class _ProfileScreenState extends State<ProfileScreen> {
     final theme = Theme.of(context);
     final s = S.of(context);
     final muted = theme.colorScheme.onSurfaceVariant;
-    const child = MockData.child;
-    final appt = MockData.nextAppointment;
-    final time =
-        '${appt.hour.toString().padLeft(2, '0')}:${appt.minute.toString().padLeft(2, '0')}';
+    final plan = AppData.plan;
+    final child = plan.child;
+    final appt = plan.nextAppointment;
+    String hhmm(DateTime d) =>
+        '${d.hour.toString().padLeft(2, '0')}:${d.minute.toString().padLeft(2, '0')}';
+    final exerciseTimes = {
+      for (final e in plan.exercises)
+        if (e.reminderTime != null) e.reminderTime!,
+    }.toList()
+      ..sort();
     final langCode = appLocale.value?.languageCode;
 
     Widget section(String title, List<Widget> children) => Padding(
@@ -185,23 +190,24 @@ class _ProfileScreenState extends State<ProfileScreen> {
           section(s.t('profile.team'), [
             ListTile(
               leading: const Icon(Icons.medical_services_outlined, color: AppColors.primary),
-              title: Text(child.doctorName),
+              title: Text(plan.team.doctor),
               subtitle: Text(s.t('profile.doctor')),
             ),
             ListTile(
               leading: const Icon(Icons.accessibility_new, color: AppColors.primary),
-              title: const Text(MockExercises.physioName),
+              title: Text(plan.team.physiotherapist),
               subtitle: Text(s.t('profile.physio')),
             ),
           ]),
 
           // Randevularım
+          if (appt != null)
           section(s.t('profile.appointments'), [
             Padding(
               padding: const EdgeInsets.fromLTRB(16, 6, 16, 16),
               child: Row(
                 children: [
-                  DateBlock(date: appt),
+                  DateBlock(date: appt.date),
                   const SizedBox(width: 12),
                   Expanded(
                     child: Column(
@@ -213,12 +219,15 @@ class _ProfileScreenState extends State<ProfileScreen> {
                         const SizedBox(height: 4),
                         Text(
                           s.t('profile.appointmentWith', {
-                            'doctor': child.doctorName,
-                            'date': s.dayMonth(appt),
-                            'time': time,
+                            'doctor': appt.doctor,
+                            'date': s.dayMonth(appt.date),
+                            'time': hhmm(appt.date),
                           }),
                           style: theme.textTheme.bodyMedium?.copyWith(color: muted),
                         ),
+                        if (appt.place != null)
+                          Text(appt.place!,
+                              style: theme.textTheme.bodySmall?.copyWith(color: muted)),
                       ],
                     ),
                   ),
@@ -229,37 +238,69 @@ class _ProfileScreenState extends State<ProfileScreen> {
 
           // Raporlarım
           section(s.t('profile.reports'), [
-            for (final r in MockData.reports)
+            for (final r in plan.reports)
               ListTile(
                 leading: const Icon(Icons.description_outlined, color: AppColors.primary),
-                title: Text(s.t(r.titleKey)),
-                subtitle: Text('${s.fullDate(r.date)} · ${r.author}\n${s.t(r.noteKey)}'),
+                title: Text(r.title),
+                subtitle: Text('${s.fullDate(r.date)} · ${r.author}\n${r.note}'),
                 isThreeLine: true,
               ),
             const SizedBox(height: 4),
           ]),
 
-          // Hatırlatıcılar
-          section(s.t('profile.reminders'), [
-            SwitchListTile(
-              secondary: const Icon(Icons.accessibility_new),
-              title: Text(s.t('profile.remOrthosis')),
-              value: _remOrthosis,
-              onChanged: (v) => setState(() => _remOrthosis = v),
-            ),
-            SwitchListTile(
-              secondary: const Icon(Icons.directions_walk),
-              title: Text(s.t('profile.remExercise')),
-              value: _remExercise,
-              onChanged: (v) => setState(() => _remExercise = v),
-            ),
-            SwitchListTile(
-              secondary: const Icon(Icons.medication_outlined),
-              title: Text(s.t('profile.remMedicine')),
-              value: _remMedicine,
-              onChanged: (v) => setState(() => _remMedicine = v),
-            ),
-          ]),
+          // Hatırlatıcılar: doktorun / fizyoterapistin planından oluşur.
+          // Ebeveyn sadece bildirimin gelip gelmeyeceğini seçer.
+          ValueListenableBuilder<Set<String>>(
+            valueListenable: _prefs.muted,
+            builder: (context, mutedSet, _) {
+              Widget reminder({
+                required String key,
+                required IconData icon,
+                required String title,
+                required String detail,
+                required String assignedBy,
+              }) =>
+                  SwitchListTile(
+                    secondary: Icon(icon, color: AppColors.primary),
+                    title: Text(title),
+                    subtitle: Text('$detail\n${s.t('profile.assignedBy', {'name': assignedBy})}'),
+                    isThreeLine: true,
+                    value: _prefs.isOn(key),
+                    onChanged: (v) => _prefs.set(key, v),
+                  );
+              return section(s.t('profile.reminders'), [
+                for (final m in plan.medications)
+                  reminder(
+                    key: 'med_${m.id}',
+                    icon: Icons.medication_outlined,
+                    title: m.name,
+                    detail: '${m.dose} · ${m.times.join(', ')}',
+                    assignedBy: m.assignedBy,
+                  ),
+                if (exerciseTimes.isNotEmpty)
+                  reminder(
+                    key: 'exercises',
+                    icon: Icons.directions_walk,
+                    title: s.t('profile.remExercise'),
+                    detail: exerciseTimes.join(', '),
+                    assignedBy: plan.team.physiotherapist,
+                  ),
+                if (plan.orthosis != null)
+                  reminder(
+                    key: 'orthosis',
+                    icon: Icons.accessibility_new,
+                    title: s.t('profile.remOrthosis'),
+                    detail: s.t('task.orthosisHours', {'h': plan.orthosis!.hoursPerDay}),
+                    assignedBy: plan.orthosis!.assignedBy,
+                  ),
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 4, 16, 14),
+                  child: Text(s.t('profile.remindersHint'),
+                      style: theme.textTheme.bodySmall?.copyWith(color: muted)),
+                ),
+              ]);
+            },
+          ),
 
           // Cihazım
           section(s.t('profile.device'), [

@@ -7,6 +7,7 @@ import '../../shared/charts/score_trend_chart.dart';
 import 'progress_screen.dart';
 import 'widgets/session_result_card.dart';
 import '../../shared/widgets/tappable.dart';
+import '../../data/app_data.dart';
 
 /// Ölçümlerim: e-Nabız "Tahlillerim" düzeninde ölçüm listesi.
 class MeasurementsScreen extends StatefulWidget {
@@ -78,7 +79,7 @@ class _MeasurementsScreenState extends State<MeasurementsScreen> {
                     const SizedBox(height: 8),
                     ScoreTrendChart(
                       sessions: sessions,
-                      target: MockData.scoreTarget,
+                      target: AppData.plan.targets['score']?.round(),
                       compact: true,
                       height: 70,
                     ),

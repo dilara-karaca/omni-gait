@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 
 import '../../core/theme/app_colors.dart';
+import '../../data/models/care_plan.dart';
 import '../../data/models/exercise.dart';
 import '../../data/stores/exercise_store.dart';
 import '../../l10n/s.dart';
@@ -10,7 +11,7 @@ import '../../l10n/s.dart';
 /// Egzersiz detayı: anlatım, video alanı, sayaç ve "Tamamladık" butonu.
 class ExerciseDetailScreen extends StatefulWidget {
   const ExerciseDetailScreen({super.key, required this.exercise});
-  final Exercise exercise;
+  final AssignedExercise exercise;
 
   @override
   State<ExerciseDetailScreen> createState() => _ExerciseDetailScreenState();
@@ -21,7 +22,7 @@ class _ExerciseDetailScreenState extends State<ExerciseDetailScreen> {
   int _left = 0; // süreli egzersizde kalan saniye
   Timer? _timer;
 
-  Exercise get e => widget.exercise;
+  AssignedExercise get e => widget.exercise;
   bool get _allSetsDone => _set > e.sets;
 
   @override
@@ -120,7 +121,7 @@ class _ExerciseDetailScreenState extends State<ExerciseDetailScreen> {
                       style: theme.textTheme.titleSmall
                           ?.copyWith(fontWeight: FontWeight.w700)),
                   const SizedBox(height: 10),
-                  for (var i = 0; i < e.stepCount; i++)
+                  for (var i = 0; i < e.exercise.stepCount; i++)
                     Padding(
                       padding: const EdgeInsets.only(bottom: 10),
                       child: Row(
@@ -137,13 +138,14 @@ class _ExerciseDetailScreenState extends State<ExerciseDetailScreen> {
                           ),
                           const SizedBox(width: 10),
                           Expanded(
-                              child: Text(e.steps(s)[i],
+                              child: Text(e.exercise.steps(s)[i],
                                   style: theme.textTheme.bodyMedium
                                       ?.copyWith(height: 1.4))),
                         ],
                       ),
                     ),
-                  if (e.note(s) != null)
+                  for (final note in [e.exercise.libraryNote(s), e.note])
+                    if (note != null)
                     Container(
                       width: double.infinity,
                       padding: const EdgeInsets.all(10),
@@ -151,7 +153,8 @@ class _ExerciseDetailScreenState extends State<ExerciseDetailScreen> {
                         color: AppColors.warning.withValues(alpha: 0.12),
                         borderRadius: BorderRadius.circular(10),
                       ),
-                      child: Text(s.t('ex.physioNote', {'note': e.note(s)}),
+                      margin: const EdgeInsets.only(top: 6),
+                      child: Text(s.t('ex.physioNote', {'note': note}),
                           style: theme.textTheme.bodyMedium
                               ?.copyWith(fontWeight: FontWeight.w500)),
                     ),

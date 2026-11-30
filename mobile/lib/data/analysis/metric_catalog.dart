@@ -1,7 +1,7 @@
 import 'dart:math' as math;
 
 import '../../l10n/s.dart';
-import '../mock/mock_data.dart';
+import '../app_data.dart';
 import '../models/gait_session.dart';
 import 'gait_metrics.dart';
 
@@ -40,7 +40,9 @@ class MetricDef {
   final MetricGraph graph;
 
   /// Doktorun bu çocuk için girdiği hedef.
-  double get target => MockData.targets[id]!;
+  /// Web panelinden gelir; doktor girmemişse sınır değer kullanılır (her zaman hedefte sayılır).
+  double get target =>
+      AppData.plan.targets[id] ?? (higherIsBetter ? axisMin : axisMax);
 
   String name(S s) => s.t('metric.$id.name');
 

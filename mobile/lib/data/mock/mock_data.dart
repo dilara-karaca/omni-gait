@@ -1,25 +1,11 @@
 import 'dart:math' as math;
 
-import '../models/child_profile.dart';
-import '../models/daily_task.dart';
-import '../models/doctor_note.dart';
 import '../models/gait_session.dart';
-import '../models/report.dart';
-import '../models/treatment_event.dart';
-import 'mock_exercises.dart';
 
-/// Cihaz ve sunucu hazır olana kadar kullanılan ÖRNEK veriler.
-/// Gerçek veri gelince ekranlar değişmez, sadece bu kaynak değişir.
+/// CİHAZDAN (Raspberry Pi → sunucu) gelecek ölçümlerin ÖRNEK hali.
+/// Doktorla ilgili veriler (hedefler, egzersizler, ilaçlar, notlar...) burada DEĞİL;
+/// onlar web panelinden gelen tedavi planında (AppData.plan).
 abstract final class MockData {
-  static const child = ChildProfile(
-    name: 'Elif',
-    ageYears: 8,
-    gmfcsLevel: 2,
-    affectedSide: AffectedSide.both,
-    parentName: 'Ayşe',
-    doctorName: 'Dr. Kaya',
-  );
-
   /// Eskiden yeniye sıralı ölçümler.
   static final List<GaitSession> sessions = [
     _session('s1', DateTime(2026, 10, 22), score: 63, heelL: 41, heelR: 72, crouch: 8),
@@ -34,86 +20,19 @@ abstract final class MockData {
   static GaitSession? get previous =>
       sessions.length > 1 ? sessions[sessions.length - 2] : null;
 
-  /// Doktorun bu çocuk için koyduğu skor hedefi.
-  static const scoreTarget = 80;
-
-  /// Doktorun bu çocuk için girdiği hedefler (e-Nabız'daki referans değerinin karşılığı).
-  /// SP'de herkese uyan tek bir normal yoktur; hedefler çocuğa göre belirlenir.
-  static const Map<String, double> targets = {
-    'score': 80,
-    'heel_left': 80,
-    'heel_right': 80,
-    'knee_stance': 15,
-    'pelvis_tilt': 15,
-    'symmetry': 90,
-    'speed': 0.90,
-    'scissor': 3,
-    'calf': 1, // 0 = düşük, 1 = orta, 2 = yüksek
-    'pci': 0.60,
-    'spo2_after': 95,
-  };
-
-  /// Gelişim grafiğinde işaretlenen tedavi olayları.
-  static final List<TreatmentEvent> treatments = [
-    TreatmentEvent(date: DateTime(2026, 11, 2), titleKey: 'mock.botox'),
-    TreatmentEvent(date: DateTime(2026, 11, 16), titleKey: 'mock.newOrthosis'),
-  ];
-
   /// Verilen ölçümden bir önceki ölçüm (yoksa null).
   static GaitSession? previousOf(GaitSession s) {
     final i = sessions.indexOf(s);
     return i > 0 ? sessions[i - 1] : null;
   }
 
-  static const weeklyExerciseDone = 4;
-  static const weeklyExerciseTarget = 7;
-
-  /// Bugünün görevleri. Egzersizler, fizyoterapistin bugün atadıklarından gelir.
-  static final List<DailyTask> todayTasks = [
-    for (final e in MockExercises.all.where((e) => e.assignedToday))
-      DailyTask(id: 'ex_${e.id}', type: TaskType.exercise, exerciseId: e.id),
-    const DailyTask(
-      id: 't_orthosis',
-      type: TaskType.orthosis,
-      titleKey: 'profile.remOrthosis',
-      detailKey: 'task.orthosisDetail',
-    ),
-  ];
-
-  /// Doktor raporları (yeniden eskiye).
-  static final List<DoctorReport> reports = [
-    DoctorReport(
-      date: DateTime(2026, 11, 26),
-      titleKey: 'report.monthly',
-      noteKey: 'report.note1',
-      author: 'Dr. Kaya',
-    ),
-    DoctorReport(
-      date: DateTime(2026, 10, 29),
-      titleKey: 'report.monthly',
-      noteKey: 'report.note2',
-      author: 'Dr. Kaya',
-    ),
-    DoctorReport(
-      date: DateTime(2026, 10, 1),
-      titleKey: 'report.initial',
-      noteKey: 'report.note3',
-      author: 'Dr. Kaya',
-    ),
-  ];
-
-  /// Yaklaşan kontrol randevusu.
-  static final nextAppointment = DateTime(2026, 12, 10, 10, 30);
+  /// Bu hafta egzersiz yapılan günler (1 = Pazartesi … 7 = Pazar).
+  /// Ebeveynin işaretlerinden oluşur; sunucuya gönderilip doktor panelinde görünecek.
+  static const exerciseDoneWeekdays = {1, 2, 3};
 
   /// Cihaz durumu (örnek).
   static const deviceConnected = true;
   static const deviceBatteryPct = 82;
-
-  static final doctorNote = DoctorNote(
-    author: 'Dr. Kaya',
-    date: DateTime(2026, 11, 26),
-    textKey: 'mock.doctorNote',
-  );
 
   // ---------------------------------------------------------------------------
   // Örnek eğri üretimi (adım döngüsünün %0–100'ü, 101 nokta)

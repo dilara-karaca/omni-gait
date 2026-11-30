@@ -33,7 +33,7 @@ class DoctorNoteCard extends StatelessWidget {
                           ?.copyWith(color: theme.colorScheme.onSurfaceVariant),
                     ),
                     const SizedBox(height: 6),
-                    Text(s.t(note.textKey), style: theme.textTheme.bodyMedium),
+                    Text(note.text, style: theme.textTheme.bodyMedium),
                   ],
                 ),
               ),

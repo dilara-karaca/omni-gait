@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 
 import '../../../core/theme/app_colors.dart';
-import '../../../data/mock/mock_exercises.dart';
 import '../../../data/models/daily_task.dart';
 import '../../../data/stores/exercise_store.dart';
 import '../../../l10n/s.dart';
@@ -22,23 +21,14 @@ class _TodayTasksCardState extends State<TodayTasksCard> {
   /// Egzersiz dışındaki görevlerin durumu (ortez, ilaç).
   late final Map<String, bool> _otherDone = {
     for (final t in widget.tasks)
-      if (t.exerciseId == null) t.id: t.done,
+      if (t.exerciseId == null) t.id: false,
   };
 
   IconData _icon(TaskType t) => switch (t) {
         TaskType.exercise => Icons.directions_walk,
         TaskType.orthosis => Icons.accessibility_new,
         TaskType.medication => Icons.medication_outlined,
-        TaskType.appointment => Icons.event_outlined,
       };
-
-  String _title(S s, DailyTask t) => t.exerciseId != null
-      ? MockExercises.byId(t.exerciseId!).name(s)
-      : s.t(t.titleKey ?? '');
-
-  String _detail(S s, DailyTask t) => t.exerciseId != null
-      ? MockExercises.byId(t.exerciseId!).dose(s)
-      : s.t(t.detailKey ?? '');
 
   bool _isDone(DailyTask t) =>
       t.exerciseId != null ? _store.isDone(t.exerciseId!) : (_otherDone[t.id] ?? false);
@@ -99,7 +89,7 @@ class _TodayTasksCardState extends State<TodayTasksCard> {
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
                                 Text(
-                                  _title(s, t),
+                                  t.title(s),
                                   style: theme.textTheme.bodyMedium?.copyWith(
                                     fontWeight: FontWeight.w500,
                                     color: _isDone(t) ? muted : null,
@@ -108,7 +98,7 @@ class _TodayTasksCardState extends State<TodayTasksCard> {
                                         : null,
                                   ),
                                 ),
-                                Text(_detail(s, t),
+                                Text(t.detail(s),
                                     style: theme.textTheme.bodySmall
                                         ?.copyWith(color: muted)),
                               ],

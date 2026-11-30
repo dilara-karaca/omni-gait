@@ -106,7 +106,7 @@ class ScoreTrendChart extends StatelessWidget {
                       alignment: Alignment.topRight,
                       style: small?.copyWith(
                           color: AppColors.warning, fontWeight: FontWeight.w700),
-                      labelResolver: (_) => s.t(t.titleKey),
+                      labelResolver: (_) => t.title,
                     ),
                   ),
             ],

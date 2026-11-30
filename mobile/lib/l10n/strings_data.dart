@@ -287,6 +287,11 @@ const Map<String, Map<String, String>> strings = {
     'profile.deleteBody': 'Talebiniz ekibimize iletilir. Silme işlemi geri alınamaz.',
     'common.cancel': 'Vazgeç',
     'common.send': 'Gönder',
+    'profile.assignedBy': '{name} atadı',
+    'profile.remindersHint': 'Bu liste doktorunuzun ve fizyoterapistinizin atadıklarından oluşur. Değişiklik için sağlık ekibinize başvurun. Anahtarla sadece bildirimi açıp kapatırsınız.',
+    'task.orthosisHours': 'Günde {h} saat',
+    'ex.everyDay': 'Her gün',
+    'ex.noneToday': 'Bugün için atanmış egzersiz yok.',
   },
   'en': {
     'nav.home': 'Home',
@@ -573,6 +578,11 @@ const Map<String, Map<String, String>> strings = {
     'profile.deleteBody': 'Your request will be sent to our team. Deletion cannot be undone.',
     'common.cancel': 'Cancel',
     'common.send': 'Send',
+    'profile.assignedBy': 'Assigned by {name}',
+    'profile.remindersHint': 'This list comes from what your doctor and physiotherapist assigned. Contact your care team for changes. The switch only turns notifications on or off.',
+    'task.orthosisHours': '{h} hours a day',
+    'ex.everyDay': 'Every day',
+    'ex.noneToday': 'No exercises assigned for today.',
   },
   'ar': {
     'nav.home': 'الرئيسية',
@@ -859,6 +869,11 @@ const Map<String, Map<String, String>> strings = {
     'profile.deleteBody': 'سيُرسل طلبك إلى فريقنا. لا يمكن التراجع عن الحذف.',
     'common.cancel': 'إلغاء',
     'common.send': 'إرسال',
+    'profile.assignedBy': 'حدده {name}',
+    'profile.remindersHint': 'تتكون هذه القائمة مما حدده طبيبك وأخصائي العلاج الطبيعي. للتغيير تواصل مع فريقك الصحي. المفتاح يشغّل الإشعارات أو يوقفها فقط.',
+    'task.orthosisHours': '{h} ساعات يومياً',
+    'ex.everyDay': 'كل يوم',
+    'ex.noneToday': 'لا توجد تمارين محددة لليوم.',
   },
 };
 

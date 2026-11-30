@@ -9,6 +9,7 @@ import '../../shared/charts/score_trend_chart.dart';
 import '../../shared/widgets/chart_legend.dart';
 import '../../shared/widgets/section_card.dart';
 import 'section_info.dart';
+import '../../data/app_data.dart';
 
 /// Gelişim: skorun zaman içindeki seyri ve seçilen iki ölçümün karşılaştırması.
 class ProgressScreen extends StatefulWidget {
@@ -44,8 +45,8 @@ class _ProgressScreenState extends State<ProgressScreen> {
               children: [
                 ScoreTrendChart(
                   sessions: sessions,
-                  target: MockData.scoreTarget,
-                  treatments: MockData.treatments,
+                  target: AppData.plan.targets['score']?.round(),
+                  treatments: AppData.plan.treatments,
                   height: 220,
                 ),
                 const SizedBox(height: 8),

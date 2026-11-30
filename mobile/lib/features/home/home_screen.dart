@@ -8,6 +8,8 @@ import 'widgets/doctor_note_card.dart';
 import 'widgets/latest_results_card.dart';
 import 'widgets/score_summary_card.dart';
 import 'widgets/today_tasks_card.dart';
+import '../../data/app_data.dart';
+import '../../data/models/daily_task.dart';
 
 class HomeScreen extends StatelessWidget {
   const HomeScreen({super.key});
@@ -19,7 +21,8 @@ class HomeScreen extends StatelessWidget {
     final muted = theme.colorScheme.onSurfaceVariant;
 
     // Şimdilik örnek veri. Gerçek veri gelince sadece bu kaynak değişecek.
-    const child = MockData.child;
+    final plan = AppData.plan;
+    final child = plan.child;
     final now = MockData.latest;
     final prev = MockData.previous;
 
@@ -84,10 +87,10 @@ class HomeScreen extends StatelessWidget {
             LatestResultsCard(session: now),
             const SizedBox(height: 10),
 
-            TodayTasksCard(tasks: MockData.todayTasks),
+            TodayTasksCard(tasks: DailyTask.forDay(plan, DateTime.now().weekday)),
             const SizedBox(height: 10),
 
-            DoctorNoteCard(note: MockData.doctorNote),
+            if (plan.latestNote != null) DoctorNoteCard(note: plan.latestNote!),
           ],
         ),
       ),
