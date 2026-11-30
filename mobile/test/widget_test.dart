@@ -7,9 +7,11 @@ void main() {
   testWidgets('Uygulama Ana Sayfa ile açılır ve sekmeler arasında geçilir',
       (WidgetTester tester) async {
     await tester.pumpWidget(const OmniGaitApp());
+    await tester.pumpAndSettle();
 
-    // Ana Sayfa hem üst başlıkta hem alt barda görünür.
-    expect(find.text('Ana Sayfa'), findsNWidgets(2));
+    // Ana sayfa: alt bar etiketi ve çocuğun yürüyüş başlığı görünür.
+    expect(find.text('Ana Sayfa'), findsOneWidget);
+    expect(find.text("Elif'in yürüyüşü"), findsOneWidget);
     expect(find.byType(NavigationBar), findsOneWidget);
 
     // Ölçümler sekmesine geçince başlık da Ölçümler olur.
