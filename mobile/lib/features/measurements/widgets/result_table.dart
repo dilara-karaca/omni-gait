@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../../core/theme/app_colors.dart';
 import '../../../data/analysis/metric_catalog.dart';
+import '../../../l10n/s.dart';
 import '../../../shared/widgets/status_icon.dart';
 
 /// e-Nabız'daki tahlil tablosu gibi: durum · ölçüm · sonuç · hedef.
@@ -15,6 +16,7 @@ class ResultTable extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final s = S.of(context);
     final muted = theme.colorScheme.onSurfaceVariant;
     final head = theme.textTheme.labelMedium?.copyWith(color: muted);
 
@@ -25,9 +27,9 @@ class ResultTable extends StatelessWidget {
           child: Row(
             children: [
               const SizedBox(width: 28),
-              Expanded(flex: 5, child: Text('Ölçüm', style: head)),
-              Expanded(flex: 3, child: Text('Sonuç', style: head, textAlign: TextAlign.end)),
-              Expanded(flex: 4, child: Text('Hedef', style: head, textAlign: TextAlign.end)),
+              Expanded(flex: 5, child: Text(s.t('table.measure'), style: head)),
+              Expanded(flex: 3, child: Text(s.t('table.result'), style: head, textAlign: TextAlign.end)),
+              Expanded(flex: 4, child: Text(s.t('table.target'), style: head, textAlign: TextAlign.end)),
               const SizedBox(width: 18),
             ],
           ),
@@ -51,14 +53,14 @@ class ResultTable extends StatelessWidget {
                       const SizedBox(width: 8),
                       Expanded(
                         flex: 5,
-                        child: Text(r.def.name,
+                        child: Text(r.def.name(s),
                             style: theme.textTheme.bodyMedium
                                 ?.copyWith(fontWeight: FontWeight.w500)),
                       ),
                       Expanded(
                         flex: 3,
                         child: Text(
-                          r.display,
+                          r.display(s),
                           textAlign: TextAlign.end,
                           style: theme.textTheme.bodyMedium
                               ?.copyWith(fontWeight: FontWeight.w700),
@@ -67,7 +69,7 @@ class ResultTable extends StatelessWidget {
                       Expanded(
                         flex: 4,
                         child: Text(
-                          r.def.targetText,
+                          r.def.targetText(s),
                           textAlign: TextAlign.end,
                           style: theme.textTheme.bodySmall?.copyWith(color: muted),
                         ),

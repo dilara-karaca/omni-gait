@@ -5,12 +5,11 @@ import '../../data/analysis/gait_metrics.dart';
 import '../../data/analysis/insights.dart';
 import '../../data/mock/mock_data.dart';
 import '../../data/models/gait_session.dart';
+import '../../l10n/s.dart';
 import '../../shared/charts/foot_heatmap.dart';
 import '../../shared/charts/gait_cycle_chart.dart';
 import '../../shared/charts/initial_contact_bar.dart';
 import '../../shared/charts/level_gauge.dart';
-import '../../shared/utils/date_format.dart';
-import '../../shared/utils/number_format.dart';
 import '../../shared/widgets/change_badge.dart';
 import '../../shared/widgets/chart_legend.dart';
 import '../../shared/widgets/score_ring.dart';
@@ -30,6 +29,7 @@ class SessionDetailScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final t = S.of(context);
     final s = session;
     // Ortezli/ortezsiz farklıysa karşılaştırma yapılmaz.
     final p = (previous != null && previous!.withOrthosis == s.withOrthosis)
@@ -38,7 +38,7 @@ class SessionDetailScreen extends StatelessWidget {
     const gap = SizedBox(height: 12);
 
     return Scaffold(
-      appBar: AppBar(title: Text('${formatDayMonth(s.date)} · Ölçüm')),
+      appBar: AppBar(title: Text(t.t('session.title', {'date': t.dayMonth(s.date)}))),
       body: ListView(
         padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
         children: [
@@ -77,6 +77,7 @@ class _AlertBanner extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final t = S.of(context);
     return Container(
       padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
@@ -90,8 +91,7 @@ class _AlertBanner extends StatelessWidget {
           const SizedBox(width: 10),
           Expanded(
             child: Text(
-              'Yürüyüşten sonra oksijen değeri %$spo2 ölçüldü. '
-              'Doktorunuza danışın.',
+              t.t('session.o2Alert', {'p': t.pct(spo2)}),
               style: Theme.of(context)
                   .textTheme
                   .bodyMedium
@@ -117,6 +117,7 @@ class _SummaryCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final t = S.of(context);
     final theme = Theme.of(context);
     final muted = theme.colorScheme.onSurfaceVariant;
     final c = comparable;
@@ -134,19 +135,19 @@ class _SummaryCard extends StatelessWidget {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text('Yürüyüş skoru',
+                      Text(t.t('home.score'),
                           style: theme.textTheme.labelLarge?.copyWith(color: muted)),
                       const SizedBox(height: 4),
                       Text(
-                        '${session.withOrthosis ? 'Ortezli' : 'Ortezsiz'} ölçüm · '
-                        '${session.usedSteps} adım',
+                        '${t.t(session.withOrthosis ? 'common.measuredWithOrthosis' : 'common.measuredWithoutOrthosis')} · '
+                        '${t.t('common.steps', {'n': session.usedSteps})}',
                         style: theme.textTheme.bodySmall?.copyWith(color: muted),
                       ),
                       const SizedBox(height: 8),
                       if (c != null)
                         ChangeBadge(
                           delta: (session.score - c.score).toDouble(),
-                          label: 'önceki ölçüme göre',
+                          label: t.t('session.vsPrevious'),
                         ),
                     ],
                   ),
@@ -162,7 +163,7 @@ class _SummaryCard extends StatelessWidget {
                 borderRadius: BorderRadius.circular(12),
               ),
               child: Text(
-                Insights.homeHeadline(session, previous),
+                Insights.homeHeadline(t, session, previous),
                 style: theme.textTheme.bodyMedium?.copyWith(fontWeight: FontWeight.w500),
               ),
             ),
@@ -180,27 +181,26 @@ class _FootSection extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final t = S.of(context);
     final theme = Theme.of(context);
     final f = session.foot;
     final p = previous;
-    final weaker = f.left.heelContactPct <= f.right.heelContactPct ? 'sol' : 'sağ';
 
     return SectionCard(
-      title: 'Ayak basışı',
+      title: t.t('session.foot'),
       icon: Icons.do_not_step,
       sensor: 'FSR',
-      info: SectionInfo.foot,
-      summary: 'Adımların sol ayakta %${f.left.heelContactPct.round()}, sağ ayakta '
-          '%${f.right.heelContactPct.round()} kadarında topuk yere değdi. '
-          'Parmak ucuna basma daha çok $weaker ayakta.',
+      info: t.t(SectionInfo.foot),
+      summary: t.t('session.footSummary',
+          {'l': t.pct(f.left.heelContactPct), 'r': t.pct(f.right.heelContactPct)}),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           FootHeatmap(
             leftPressure: f.left.sensorPressure,
             rightPressure: f.right.sensorPressure,
-            leftLabel: 'Topuk %${f.left.heelContactPct.round()}',
-            rightLabel: 'Topuk %${f.right.heelContactPct.round()}',
+            leftLabel: t.t('heat.heel', {'p': t.pct(f.left.heelContactPct)}),
+            rightLabel: t.t('heat.heel', {'p': t.pct(f.right.heelContactPct)}),
           ),
           if (p != null) ...[
             const SizedBox(height: 10),
@@ -209,27 +209,27 @@ class _FootSection extends StatelessWidget {
               children: [
                 ChangeBadge(
                   delta: f.left.heelContactPct - p.foot.left.heelContactPct,
-                  suffix: ' puan',
-                  label: 'sol',
+                  suffix: t.t('common.points'),
+                  label: t.t('common.left'),
                 ),
                 ChangeBadge(
                   delta: f.right.heelContactPct - p.foot.right.heelContactPct,
-                  suffix: ' puan',
-                  label: 'sağ',
+                  suffix: t.t('common.points'),
+                  label: t.t('common.right'),
                 ),
               ],
             ),
           ],
           const SizedBox(height: 16),
-          Text('Ayak yere ilk nasıl değdi?',
+          Text(t.t('detail.firstContact'),
               style: theme.textTheme.labelLarge?.copyWith(fontWeight: FontWeight.w700)),
           const SizedBox(height: 8),
-          InitialContactBar(label: 'Sol', share: f.left.initialContactShare),
+          InitialContactBar(label: t.t('common.left'), share: f.left.initialContactShare),
           const SizedBox(height: 6),
-          InitialContactBar(label: 'Sağ', share: f.right.initialContactShare),
+          InitialContactBar(label: t.t('common.right'), share: f.right.initialContactShare),
           const SizedBox(height: 8),
           ChartLegend(items: [
-            for (final e in InitialContactBar.legend.entries)
+            for (final e in InitialContactBar.legend(t).entries)
               LegendItem(e.key, e.value, isArea: true),
           ]),
           const SizedBox(height: 12),
@@ -237,15 +237,15 @@ class _FootSection extends StatelessWidget {
             children: [
               Expanded(
                 child: StatBox(
-                  label: 'İç kenar yükü (sol)',
-                  value: '%${f.left.medialLoadPct.round()}',
+                  label: t.t('session.medialLeft'),
+                  value: t.pct(f.left.medialLoadPct),
                 ),
               ),
               const SizedBox(width: 8),
               Expanded(
                 child: StatBox(
-                  label: 'İç kenar yükü (sağ)',
-                  value: '%${f.right.medialLoadPct.round()}',
+                  label: t.t('session.medialRight'),
+                  value: t.pct(f.right.medialLoadPct),
                 ),
               ),
             ],
@@ -263,6 +263,7 @@ class _KneeSection extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final t = S.of(context);
     final k = session.knee;
     final p = previous;
     final normal = List<double>.generate(101, (i) => MockData.normalKnee(i.toDouble()));
@@ -272,13 +273,13 @@ class _KneeSection extends StatelessWidget {
     final bent = (midL + midR) / 2 - normalMid > 8;
 
     return SectionCard(
-      title: 'Diz bükülmesi',
+      title: t.t('session.knee'),
       icon: Icons.accessibility_new,
       sensor: 'IMU',
-      info: SectionInfo.knee,
+      info: t.t(SectionInfo.knee),
       summary: bent
-          ? 'Ayak yerdeyken diz normalden daha bükük duruyor.'
-          : 'Ayak yerdeyken diz bükülmesi normale yakın.',
+          ? t.t('session.kneeBent')
+          : t.t('session.kneeOk'),
       child: Column(
         children: [
           GaitCycleChart(
@@ -294,7 +295,7 @@ class _KneeSection extends StatelessWidget {
             children: [
               Expanded(
                 child: StatBox(
-                  label: 'Basarken (sol / sağ)',
+                  label: t.t('session.kneeStance'),
                   value: '${midL.round()}° / ${midR.round()}°',
                   badge: p == null
                       ? null
@@ -311,7 +312,7 @@ class _KneeSection extends StatelessWidget {
               const SizedBox(width: 8),
               Expanded(
                 child: StatBox(
-                  label: 'Ayak havadayken en çok',
+                  label: t.t('session.kneeSwing'),
                   value: '${GaitMetrics.peakSwing(k.left).round()}° / '
                       '${GaitMetrics.peakSwing(k.right).round()}°',
                 ),
@@ -322,8 +323,10 @@ class _KneeSection extends StatelessWidget {
           Align(
             alignment: Alignment.centerLeft,
             child: Text(
-              'Sağlıklı çocuklarda yaklaşık: basarken ${normalMid.round()}°, '
-              'havadayken ${GaitMetrics.peakSwing(normal).round()}°',
+              t.t('session.kneeNormal', {
+                'a': '${normalMid.round()}°',
+                'b': '${GaitMetrics.peakSwing(normal).round()}°',
+              }),
               style: Theme.of(context).textTheme.bodySmall?.copyWith(
                   color: Theme.of(context).colorScheme.onSurfaceVariant),
             ),
@@ -341,15 +344,16 @@ class _HipSection extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final t = S.of(context);
     final h = session.hip;
     final p = previous;
     final normal = List<double>.generate(101, (i) => MockData.normalHip(i.toDouble()));
 
     return SectionCard(
-      title: 'Kalça ve pelvis',
+      title: t.t('session.hip'),
       icon: Icons.airline_seat_legroom_normal,
       sensor: 'IMU',
-      info: SectionInfo.hip,
+      info: t.t(SectionInfo.hip),
       child: Column(
         children: [
           GaitCycleChart(
@@ -366,7 +370,7 @@ class _HipSection extends StatelessWidget {
             children: [
               Expanded(
                 child: StatBox(
-                  label: 'Pelvisin öne eğimi',
+                  label: t.t('session.pelvisTilt'),
                   value: '${session.pelvis.anteriorTiltDeg.round()}°',
                   badge: p == null
                       ? null
@@ -381,7 +385,7 @@ class _HipSection extends StatelessWidget {
               const SizedBox(width: 8),
               Expanded(
                 child: StatBox(
-                  label: 'Pelvisin yana yatması',
+                  label: t.t('session.pelvisObl'),
                   value: '${session.pelvis.obliquityRangeDeg.round()}°',
                 ),
               ),
@@ -399,6 +403,7 @@ class _SymmetrySection extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final t = S.of(context);
     final theme = Theme.of(context);
     final muted = theme.colorScheme.onSurfaceVariant;
     final s = session;
@@ -428,17 +433,17 @@ class _SymmetrySection extends StatelessWidget {
       );
     }
 
-    String pct(double v) => '%${v.round()}';
+    String pct(double v) => t.pct(v);
     final stepDiff = (s.spatio.stepTimeLeftS - s.spatio.stepTimeRightS).abs() /
         ((s.spatio.stepTimeLeftS + s.spatio.stepTimeRightS) / 2) *
         100;
 
     return SectionCard(
-      title: 'Sağ ve sol',
+      title: t.t('session.symmetry'),
       icon: Icons.compare_arrows,
       sensor: 'FSR · IMU',
-      info: SectionInfo.symmetry,
-      summary: 'Adım süresi dengesi %${s.spatio.stepTimeSymmetryPct.round()}.',
+      info: t.t(SectionInfo.symmetry),
+      summary: t.t('session.symmetrySummary', {'p': t.pct(s.spatio.stepTimeSymmetryPct)}),
       child: Table(
         columnWidths: const {
           0: FlexColumnWidth(1.6),
@@ -447,13 +452,14 @@ class _SymmetrySection extends StatelessWidget {
           3: FlexColumnWidth(1),
         },
         children: [
-          row('', 'Sol', 'Sağ', 'Fark', header: true),
-          row('Adım süresi', '${fmtNum(s.spatio.stepTimeLeftS, 2)} sn',
-              '${fmtNum(s.spatio.stepTimeRightS, 2)} sn', pct(stepDiff)),
-          row('Topuk teması', pct(s.foot.left.heelContactPct),
+          row('', t.t('common.left'), t.t('common.right'), t.t('session.diff'), header: true),
+          row(t.t('session.stepTime'),
+              '${t.dec(s.spatio.stepTimeLeftS, 2)} ${t.t('common.seconds')}',
+              '${t.dec(s.spatio.stepTimeRightS, 2)} ${t.t('common.seconds')}', pct(stepDiff)),
+          row(t.t('session.heelContact'), pct(s.foot.left.heelContactPct),
               pct(s.foot.right.heelContactPct),
               pct((s.foot.left.heelContactPct - s.foot.right.heelContactPct).abs())),
-          row('Yük payı', pct(s.foot.left.loadSharePct), pct(s.foot.right.loadSharePct),
+          row(t.t('session.loadShare'), pct(s.foot.left.loadSharePct), pct(s.foot.right.loadSharePct),
               pct((s.foot.left.loadSharePct - s.foot.right.loadSharePct).abs())),
         ],
       ),
@@ -467,25 +473,25 @@ class _MuscleSection extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final t = S.of(context);
     final m = session.calfMuscle;
     final early = m.left.earlyActivation || m.right.earlyActivation;
 
     return SectionCard(
-      title: 'Baldır kası',
+      title: t.t('session.muscle'),
       icon: Icons.monitor_heart_outlined,
       sensor: 'EMG',
-      info: SectionInfo.muscle,
+      info: t.t(SectionInfo.muscle),
       summary: early
-          ? 'Baldır kası, ayak yere ilk değerken de çalışıyor. Bu, parmak ucuna '
-              'basmayla ilişkili olabilir.'
-          : 'Baldır kası, adımın beklenen bölümünde çalışıyor.',
+          ? t.t('session.muscleEarly')
+          : t.t('session.muscleOk'),
       child: Column(
         children: [
           Row(
             children: [
-              Expanded(child: LevelGauge(label: 'Sol', level: m.left.level)),
+              Expanded(child: LevelGauge(label: t.t('common.left'), level: m.left.level)),
               const SizedBox(width: 16),
-              Expanded(child: LevelGauge(label: 'Sağ', level: m.right.level)),
+              Expanded(child: LevelGauge(label: t.t('common.right'), level: m.right.level)),
             ],
           ),
           const SizedBox(height: 16),
@@ -498,7 +504,7 @@ class _MuscleSection extends StatelessWidget {
             yUnit: '',
             shadeFrom: 15,
             shadeTo: 55,
-            shadeLabel: 'Kasın normalde çalıştığı bölüm',
+            shadeLabel: t.t('chart.muscleShade'),
             height: 150,
           ),
         ],
@@ -514,21 +520,22 @@ class _WalkingSection extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final t = S.of(context);
     final sp = session.spatio;
     final p = previous;
     return SectionCard(
-      title: 'Yürüme',
+      title: t.t('session.walking'),
       icon: Icons.directions_walk,
       sensor: 'IMU · FSR',
-      info: SectionInfo.walking,
+      info: t.t(SectionInfo.walking),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Expanded(
             child: StatBox(
-              label: 'Hız',
-              value: fmtNum(sp.speedMps, 2),
-              unit: 'm/sn',
+              label: t.t('session.speed'),
+              value: t.dec(sp.speedMps, 2),
+              unit: t.t('unit.mps'),
               badge: p == null
                   ? null
                   : ChangeBadge(
@@ -541,17 +548,17 @@ class _WalkingSection extends StatelessWidget {
           const SizedBox(width: 8),
           Expanded(
             child: StatBox(
-              label: 'Adım sıklığı',
+              label: t.t('session.cadence'),
               value: '${sp.cadenceSpm.round()}',
-              unit: 'adım/dk',
+              unit: t.t('unit.perMin'),
             ),
           ),
           const SizedBox(width: 8),
           Expanded(
             child: StatBox(
-              label: 'Adım uzunluğu',
+              label: t.t('session.stepLength'),
               value: '${(sp.stepLengthM * 100).round()}',
-              unit: 'cm',
+              unit: t.t('unit.cm'),
             ),
           ),
         ],
@@ -567,19 +574,20 @@ class _ScissorSection extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final t = S.of(context);
     final sc = session.scissor;
     final p = previous;
     return SectionCard(
-      title: 'Bacakların çaprazlanması',
+      title: t.t('session.scissor'),
       icon: Icons.swap_horiz,
       sensor: 'ToF',
-      info: SectionInfo.scissor,
+      info: t.t(SectionInfo.scissor),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Expanded(
             child: StatBox(
-              label: 'Çaprazlanan adım',
+              label: t.t('session.scissorSteps'),
               value: '${sc.events}',
               unit: '/ ${session.usedSteps}',
               badge: p == null
@@ -593,9 +601,9 @@ class _ScissorSection extends StatelessWidget {
           const SizedBox(width: 8),
           Expanded(
             child: StatBox(
-              label: 'En yakın mesafe',
-              value: fmtNum(sc.minAnkleDistanceCm),
-              unit: 'cm',
+              label: t.t('session.minDistance'),
+              value: t.dec(sc.minAnkleDistanceCm),
+              unit: t.t('unit.cm'),
             ),
           ),
         ],
@@ -611,15 +619,16 @@ class _VitalsSection extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final t = S.of(context);
     final v = session.vitals;
     final p = previous;
     final lowO2 = v.spo2AfterPct < SessionDetailScreen.spo2AlertPct;
 
     return SectionCard(
-      title: 'Nabız ve oksijen',
+      title: t.t('session.vitals'),
       icon: Icons.favorite_border,
       sensor: 'SpO2',
-      info: SectionInfo.vitals,
+      info: t.t(SectionInfo.vitals),
       child: Column(
         children: [
           Row(
@@ -627,16 +636,16 @@ class _VitalsSection extends StatelessWidget {
             children: [
               Expanded(
                 child: StatBox(
-                  label: 'Nabız (önce → sonra)',
+                  label: t.t('session.hr'),
                   value: '${v.hrRestBpm} → ${v.hrWalkBpm}',
-                  unit: 'atım/dk',
+                  unit: t.t('unit.bpm'),
                 ),
               ),
               const SizedBox(width: 8),
               Expanded(
                 child: StatBox(
-                  label: 'Oksijen (önce → sonra)',
-                  value: '%${v.spo2RestPct} → %${v.spo2AfterPct}',
+                  label: t.t('session.o2'),
+                  value: '${t.pct(v.spo2RestPct)} → ${t.pct(v.spo2AfterPct)}',
                   valueColor: lowO2 ? AppColors.danger : null,
                 ),
               ),
@@ -644,9 +653,9 @@ class _VitalsSection extends StatelessWidget {
           ),
           const SizedBox(height: 8),
           StatBox(
-            label: 'Yorulma değeri (düşük olması iyi)',
-            value: fmtNum(session.physiologicalCostIndex, 2),
-            unit: 'atım/metre',
+            label: t.t('session.pci'),
+            value: t.dec(session.physiologicalCostIndex, 2),
+            unit: t.t('unit.beatsPerMeter'),
             badge: p == null
                 ? null
                 : ChangeBadge(

@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import '../../core/theme/app_colors.dart';
 import '../../data/models/exercise.dart';
 import '../../data/stores/exercise_store.dart';
+import '../../l10n/s.dart';
 
 /// Egzersiz detayı: anlatım, video alanı, sayaç ve "Tamamladık" butonu.
 class ExerciseDetailScreen extends StatefulWidget {
@@ -64,20 +65,22 @@ class _ExerciseDetailScreenState extends State<ExerciseDetailScreen> {
   void _finish() {
     ExerciseStore.instance.setDone(e.id, true);
     final messenger = ScaffoldMessenger.of(context);
+    final text = S.of(context).t('ex.finished', {'name': e.name(S.of(context))});
     Navigator.of(context).pop();
     messenger.showSnackBar(
-      SnackBar(content: Text('${e.name} tamamlandı. Aferin! 👏')),
+      SnackBar(content: Text(text)),
     );
   }
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final s = S.of(context);
     final muted = theme.colorScheme.onSurfaceVariant;
     final running = _timer != null;
 
     return Scaffold(
-      appBar: AppBar(title: Text(e.name)),
+      appBar: AppBar(title: Text(e.name(s))),
       body: ListView(
         padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
         children: [
@@ -94,14 +97,14 @@ class _ExerciseDetailScreenState extends State<ExerciseDetailScreen> {
                 children: [
                   const Icon(Icons.play_circle_outline, size: 56, color: AppColors.primary),
                   const SizedBox(height: 6),
-                  Text('Video yakında eklenecek',
+                  Text(s.t('ex.videoSoon'),
                       style: theme.textTheme.bodySmall?.copyWith(color: muted)),
                 ],
               ),
             ),
           ),
           const SizedBox(height: 14),
-          Text('${e.category.label} · ${e.dose}',
+          Text('${e.category.label(s)} · ${e.dose(s)}',
               style: theme.textTheme.titleSmall?.copyWith(
                   color: AppColors.primary, fontWeight: FontWeight.w700)),
           const SizedBox(height: 12),
@@ -113,11 +116,11 @@ class _ExerciseDetailScreenState extends State<ExerciseDetailScreen> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text('Nasıl yapılır?',
+                  Text(s.t('ex.howTo'),
                       style: theme.textTheme.titleSmall
                           ?.copyWith(fontWeight: FontWeight.w700)),
                   const SizedBox(height: 10),
-                  for (var i = 0; i < e.steps.length; i++)
+                  for (var i = 0; i < e.stepCount; i++)
                     Padding(
                       padding: const EdgeInsets.only(bottom: 10),
                       child: Row(
@@ -134,13 +137,13 @@ class _ExerciseDetailScreenState extends State<ExerciseDetailScreen> {
                           ),
                           const SizedBox(width: 10),
                           Expanded(
-                              child: Text(e.steps[i],
+                              child: Text(e.steps(s)[i],
                                   style: theme.textTheme.bodyMedium
                                       ?.copyWith(height: 1.4))),
                         ],
                       ),
                     ),
-                  if (e.note != null)
+                  if (e.note(s) != null)
                     Container(
                       width: double.infinity,
                       padding: const EdgeInsets.all(10),
@@ -148,7 +151,7 @@ class _ExerciseDetailScreenState extends State<ExerciseDetailScreen> {
                         color: AppColors.warning.withValues(alpha: 0.12),
                         borderRadius: BorderRadius.circular(10),
                       ),
-                      child: Text('Fizyoterapistinizin notu: ${e.note}',
+                      child: Text(s.t('ex.physioNote', {'note': e.note(s)}),
                           style: theme.textTheme.bodyMedium
                               ?.copyWith(fontWeight: FontWeight.w500)),
                     ),
@@ -165,14 +168,18 @@ class _ExerciseDetailScreenState extends State<ExerciseDetailScreen> {
               child: Column(
                 children: [
                   Text(
-                    _allSetsDone ? 'Tüm setler bitti!' : 'Set $_set / ${e.sets}',
+                    _allSetsDone
+                        ? s.t('ex.allSetsDone')
+                        : s.t('ex.setOf', {'n': _set, 'total': e.sets}),
                     style: theme.textTheme.titleMedium
                         ?.copyWith(fontWeight: FontWeight.w700),
                   ),
                   const SizedBox(height: 8),
                   if (!_allSetsDone)
                     Text(
-                      e.isTimed ? '$_left sn' : '${e.reps} tekrar',
+                      e.isTimed
+                          ? s.t('ex.secLeft', {'n': _left})
+                          : s.t('ex.reps', {'n': e.reps}),
                       style: theme.textTheme.displayMedium?.copyWith(
                           fontWeight: FontWeight.w700, color: AppColors.primary),
                     ),
@@ -185,12 +192,12 @@ class _ExerciseDetailScreenState extends State<ExerciseDetailScreen> {
                           ? FilledButton.icon(
                               onPressed: running ? _pauseTimer : _startTimer,
                               icon: Icon(running ? Icons.pause : Icons.play_arrow),
-                              label: Text(running ? 'Duraklat' : 'Başlat'),
+                              label: Text(s.t(running ? 'ex.pause' : 'ex.start')),
                             )
                           : FilledButton.icon(
                               onPressed: () => setState(_nextSet),
                               icon: const Icon(Icons.check),
-                              label: const Text('Bu seti bitirdik'),
+                              label: Text(s.t('ex.setDone')),
                             ),
                     ),
                 ],
@@ -203,7 +210,7 @@ class _ExerciseDetailScreenState extends State<ExerciseDetailScreen> {
             child: FilledButton(
               style: FilledButton.styleFrom(backgroundColor: AppColors.success),
               onPressed: _finish,
-              child: const Text('Tamamladık',
+              child: Text(s.t('ex.finish'),
                   style: TextStyle(fontSize: 17, fontWeight: FontWeight.w700)),
             ),
           ),

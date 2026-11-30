@@ -9,7 +9,7 @@ import '../../shared/charts/gait_cycle_chart.dart';
 import '../../shared/charts/initial_contact_bar.dart';
 import '../../shared/charts/level_gauge.dart';
 import '../../shared/charts/metric_trend_chart.dart';
-import '../../shared/utils/date_format.dart';
+import '../../l10n/s.dart';
 import '../../shared/widgets/chart_legend.dart';
 import '../../shared/widgets/section_card.dart';
 import '../../shared/widgets/status_icon.dart';
@@ -26,16 +26,17 @@ class MetricDetailScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final s = S.of(context);
     final muted = theme.colorScheme.onSurfaceVariant;
     final value = def.extract(session);
     final status = def.statusOf(value);
     final prev = MockData.previousOf(session);
     final upTo = MockData.sessions
-        .where((s) => !s.date.isAfter(session.date))
+        .where((x) => !x.date.isAfter(session.date))
         .toList();
 
     return Scaffold(
-      appBar: AppBar(title: Text(def.name)),
+      appBar: AppBar(title: Text(def.name(s))),
       body: ListView(
         padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
         children: [
@@ -46,15 +47,15 @@ class MetricDetailScreen extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text('${formatFullDate(session.date)} · '
-                      '${session.withOrthosis ? 'Ortezli' : 'Ortezsiz'} ölçüm',
+                  Text('${s.fullDate(session.date)} · '
+                      '${s.t(session.withOrthosis ? 'common.measuredWithOrthosis' : 'common.measuredWithoutOrthosis')}',
                       style: theme.textTheme.bodySmall?.copyWith(color: muted)),
                   const SizedBox(height: 8),
                   Row(
                     crossAxisAlignment: CrossAxisAlignment.end,
                     children: [
                       Flexible(
-                        child: Text(def.format(value),
+                        child: Text(def.format(s, value),
                             style: theme.textTheme.displaySmall
                                 ?.copyWith(fontWeight: FontWeight.w700)),
                       ),
@@ -66,7 +67,7 @@ class MetricDetailScreen extends StatelessWidget {
                     ],
                   ),
                   const SizedBox(height: 6),
-                  Text('Doktorunuzun hedefi: ${def.targetText}',
+                  Text(s.t('detail.doctorTarget', {'t': def.targetText(s)}),
                       style: theme.textTheme.bodyMedium?.copyWith(color: muted)),
                   const SizedBox(height: 12),
                   Container(
@@ -76,7 +77,7 @@ class MetricDetailScreen extends StatelessWidget {
                       color: AppColors.primary.withValues(alpha: 0.10),
                       borderRadius: BorderRadius.circular(12),
                     ),
-                    child: Text(MetricCatalog.sentence(def, session, prev),
+                    child: Text(MetricCatalog.sentence(s, def, session, prev),
                         style: theme.textTheme.bodyMedium
                             ?.copyWith(fontWeight: FontWeight.w500)),
                   ),
@@ -88,14 +89,14 @@ class MetricDetailScreen extends StatelessWidget {
 
           // Bu ne anlama geliyor?
           SectionCard(
-            title: 'Bu ne anlama geliyor?',
+            title: s.t('detail.whatMeans'),
             icon: Icons.help_outline,
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(def.plain, style: theme.textTheme.bodyMedium?.copyWith(height: 1.45)),
+                Text(def.plain(s), style: theme.textTheme.bodyMedium?.copyWith(height: 1.45)),
                 const SizedBox(height: 8),
-                Text('Ölçen: ${def.sensor}',
+                Text(s.t('detail.measuredBy', {'s': def.sensor(s)}),
                     style: theme.textTheme.bodySmall?.copyWith(color: muted)),
               ],
             ),
@@ -104,19 +105,19 @@ class MetricDetailScreen extends StatelessWidget {
 
           // Zaman içinde
           SectionCard(
-            title: 'Zaman içinde',
+            title: s.t('detail.overTime'),
             icon: Icons.show_chart,
             summary: upTo.length > 1
-                ? 'Son ${upTo.length} ölçümdeki değerler. Kesikli yeşil çizgi doktorunuzun hedefi.'
-                : 'Henüz tek ölçüm var. Sonraki ölçümlerle burada değişimi göreceksiniz.',
+                ? s.t('detail.overTimeSummary', {'n': upTo.length})
+                : s.t('detail.single'),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 if (upTo.length > 1) MetricTrendChart(def: def, sessions: upTo),
                 const SizedBox(height: 8),
-                const ChartLegend(items: [
-                  LegendItem('Hedefte', AppColors.success, isArea: true),
-                  LegendItem('Takipte', AppColors.warning, isArea: true),
+                ChartLegend(items: [
+                  LegendItem(s.t('common.onTarget'), AppColors.success, isArea: true),
+                  LegendItem(s.t('common.watch'), AppColors.warning, isArea: true),
                 ]),
               ],
             ),
@@ -151,7 +152,7 @@ class _StatusChip extends StatelessWidget {
         children: [
           StatusIcon(status: status, size: 16),
           const SizedBox(width: 4),
-          Text(StatusIcon.labelOf(status),
+          Text(StatusIcon.labelOf(S.of(context), status),
               style: TextStyle(color: c, fontWeight: FontWeight.w700)),
         ],
       ),
@@ -169,36 +170,36 @@ class _DetailGraph extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final s = session;
+    final t = S.of(context);
     switch (def.graph) {
       case MetricGraph.foot:
         return SectionCard(
-          title: 'Ayak nasıl basıyor?',
+          title: t.t('detail.footTitle'),
           icon: Icons.do_not_step,
-          info: SectionInfo.foot,
-          summary: 'Turuncu yerler ayağın en çok bastığı bölgelerdir. '
-              'Topuğun turuncu olması iyidir.',
+          info: t.t(SectionInfo.foot),
+          summary: t.t('detail.footSummary'),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               FootHeatmap(
                 leftPressure: s.foot.left.sensorPressure,
                 rightPressure: s.foot.right.sensorPressure,
-                leftLabel: 'Topuk %${s.foot.left.heelContactPct.round()}',
-                rightLabel: 'Topuk %${s.foot.right.heelContactPct.round()}',
+                leftLabel: t.t('heat.heel', {'p': t.pct(s.foot.left.heelContactPct)}),
+                rightLabel: t.t('heat.heel', {'p': t.pct(s.foot.right.heelContactPct)}),
               ),
               const SizedBox(height: 16),
-              Text('Ayak yere ilk nereyle değdi?',
+              Text(t.t('detail.firstContact'),
                   style: Theme.of(context)
                       .textTheme
                       .labelLarge
                       ?.copyWith(fontWeight: FontWeight.w700)),
               const SizedBox(height: 8),
-              InitialContactBar(label: 'Sol', share: s.foot.left.initialContactShare),
+              InitialContactBar(label: t.t('common.left'), share: s.foot.left.initialContactShare),
               const SizedBox(height: 6),
-              InitialContactBar(label: 'Sağ', share: s.foot.right.initialContactShare),
+              InitialContactBar(label: t.t('common.right'), share: s.foot.right.initialContactShare),
               const SizedBox(height: 8),
               ChartLegend(items: [
-                for (final e in InitialContactBar.legend.entries)
+                for (final e in InitialContactBar.legend(t).entries)
                   LegendItem(e.key, e.value, isArea: true),
               ]),
             ],
@@ -208,11 +209,10 @@ class _DetailGraph extends StatelessWidget {
         final normal =
             List<double>.generate(101, (i) => MockData.normalKnee(i.toDouble()));
         return SectionCard(
-          title: 'Bir adımda diz',
+          title: t.t('detail.kneeTitle'),
           icon: Icons.accessibility_new,
-          info: SectionInfo.knee,
-          summary: 'Çizgiler gri alana ne kadar yakınsa diz o kadar normal hareket '
-              'ediyor. Grafiğin ilk yarısında ayak yerde, ikinci yarısında havada.',
+          info: t.t(SectionInfo.knee),
+          summary: t.t('detail.kneeSummary'),
           child: GaitCycleChart(
             left: s.knee.left,
             right: s.knee.right,
@@ -226,11 +226,10 @@ class _DetailGraph extends StatelessWidget {
         final normal =
             List<double>.generate(101, (i) => MockData.normalHip(i.toDouble()));
         return SectionCard(
-          title: 'Bir adımda kalça',
+          title: t.t('detail.hipTitle'),
           icon: Icons.airline_seat_legroom_normal,
-          info: SectionInfo.hip,
-          summary: 'Çizgiler gri alana ne kadar yakınsa kalça o kadar normal '
-              'hareket ediyor.',
+          info: t.t(SectionInfo.hip),
+          summary: t.t('detail.hipSummary'),
           child: GaitCycleChart(
             left: s.hip.left,
             right: s.hip.right,
@@ -242,19 +241,21 @@ class _DetailGraph extends StatelessWidget {
         );
       case MetricGraph.muscle:
         return SectionCard(
-          title: 'Baldır kası bir adımda',
+          title: t.t('detail.muscleTitle'),
           icon: Icons.monitor_heart_outlined,
-          info: SectionInfo.muscle,
-          summary: 'Yeşil alan kasın normalde çalıştığı bölümdür. Çizginin bu '
-              'alanın dışında yükselmesi kasın erken kasıldığını gösterir.',
+          info: t.t(SectionInfo.muscle),
+          summary: t.t('detail.muscleSummary'),
           child: Column(
             children: [
               Row(
                 children: [
-                  Expanded(child: LevelGauge(label: 'Sol', level: s.calfMuscle.left.level)),
+                  Expanded(
+                      child: LevelGauge(
+                          label: t.t('common.left'), level: s.calfMuscle.left.level)),
                   const SizedBox(width: 16),
                   Expanded(
-                      child: LevelGauge(label: 'Sağ', level: s.calfMuscle.right.level)),
+                      child: LevelGauge(
+                          label: t.t('common.right'), level: s.calfMuscle.right.level)),
                 ],
               ),
               const SizedBox(height: 16),
@@ -267,7 +268,7 @@ class _DetailGraph extends StatelessWidget {
                 yUnit: '',
                 shadeFrom: 15,
                 shadeTo: 55,
-                shadeLabel: 'Kasın normalde çalıştığı bölüm',
+                shadeLabel: t.t('chart.muscleShade'),
                 height: 160,
               ),
             ],

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../../data/analysis/metric_catalog.dart';
 import '../../../data/models/gait_session.dart';
+import '../../../l10n/s.dart';
 import '../../../shared/widgets/date_block.dart';
 import '../../../shared/widgets/status_icon.dart';
 import '../../measurements/metric_detail_screen.dart';
@@ -15,6 +16,7 @@ class LatestResultsCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final s = S.of(context);
     final muted = theme.colorScheme.onSurfaceVariant;
     final results = MetricCatalog.evaluate(session);
     final watch = results.where((r) => r.status == MetricStatus.watch).toList();
@@ -33,7 +35,7 @@ class LatestResultsCard extends StatelessWidget {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text('Son ölçüm sonuçları',
+                      Text(s.t('home.latestResults'),
                           style: theme.textTheme.titleSmall
                               ?.copyWith(fontWeight: FontWeight.w700)),
                       const SizedBox(height: 8),
@@ -45,7 +47,7 @@ class LatestResultsCard extends StatelessWidget {
             ),
             if (watch.isNotEmpty) ...[
               const SizedBox(height: 12),
-              Text('Takipte olanlar',
+              Text(s.t('home.watchItems'),
                   style: theme.textTheme.labelLarge?.copyWith(color: muted)),
               const SizedBox(height: 4),
               for (final r in watch)
@@ -61,8 +63,8 @@ class LatestResultsCard extends StatelessWidget {
                         StatusIcon(status: r.status, size: 18),
                         const SizedBox(width: 8),
                         Expanded(
-                            child: Text(r.def.name, style: theme.textTheme.bodyMedium)),
-                        Text(r.display,
+                            child: Text(r.def.name(s), style: theme.textTheme.bodyMedium)),
+                        Text(r.display(s),
                             style: theme.textTheme.bodyMedium
                                 ?.copyWith(fontWeight: FontWeight.w700)),
                         Icon(Icons.chevron_right, size: 18, color: muted),
@@ -72,7 +74,7 @@ class LatestResultsCard extends StatelessWidget {
                 ),
             ],
             const SizedBox(height: 4),
-            Text('Tüm sonuçlar Ölçümlerim sekmesinde.',
+            Text(s.t('home.allResultsHint'),
                 style: theme.textTheme.bodySmall?.copyWith(color: muted)),
           ],
         ),

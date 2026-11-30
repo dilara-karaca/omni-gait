@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../../data/models/gait_session.dart';
-import '../../../shared/utils/date_format.dart';
+import '../../../l10n/s.dart';
 import '../../../shared/widgets/change_badge.dart';
 import '../../../shared/widgets/score_ring.dart';
 
@@ -19,6 +19,7 @@ class ScoreSummaryCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final s = S.of(context);
     final muted = theme.colorScheme.onSurfaceVariant;
     final comparable =
         previous != null && previous!.withOrthosis == session.withOrthosis;
@@ -34,11 +35,11 @@ class ScoreSummaryCard extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text('Yürüyüş skoru',
+                  Text(s.t('home.score'),
                       style: theme.textTheme.labelLarge?.copyWith(color: muted)),
                   const SizedBox(height: 4),
                   Text(
-                    'Son ölçüm: ${formatDayMonth(session.date)}',
+                    s.t('home.lastMeasurement', {'date': s.dayMonth(session.date)}),
                     style: theme.textTheme.titleSmall
                         ?.copyWith(fontWeight: FontWeight.w700),
                   ),
@@ -48,7 +49,7 @@ class ScoreSummaryCard extends StatelessWidget {
                   if (comparable)
                     ChangeBadge(
                       delta: (session.score - previous!.score).toDouble(),
-                      label: 'geçen ölçüme göre',
+                      label: s.t('home.vsLast'),
                     ),
                 ],
               ),
@@ -74,7 +75,9 @@ class _OrthosisChip extends StatelessWidget {
             size: 14, color: theme.colorScheme.onSurfaceVariant),
         const SizedBox(width: 4),
         Text(
-          withOrthosis ? 'Ortezli ölçüm' : 'Ortezsiz ölçüm',
+          S.of(context).t(withOrthosis
+              ? 'common.measuredWithOrthosis'
+              : 'common.measuredWithoutOrthosis'),
           style: theme.textTheme.bodySmall
               ?.copyWith(color: theme.colorScheme.onSurfaceVariant),
         ),

@@ -1,8 +1,10 @@
 import 'package:flutter/material.dart';
 
 import '../../../core/theme/app_colors.dart';
+import '../../../data/mock/mock_exercises.dart';
 import '../../../data/models/daily_task.dart';
 import '../../../data/stores/exercise_store.dart';
+import '../../../l10n/s.dart';
 
 /// "Bugünün görevleri": egzersiz, ortez, ilaç. Ebeveyn işaretler.
 /// Egzersizler Egzersizler ekranıyla ortak tutulur.
@@ -30,6 +32,14 @@ class _TodayTasksCardState extends State<TodayTasksCard> {
         TaskType.appointment => Icons.event_outlined,
       };
 
+  String _title(S s, DailyTask t) => t.exerciseId != null
+      ? MockExercises.byId(t.exerciseId!).name(s)
+      : s.t(t.titleKey ?? '');
+
+  String _detail(S s, DailyTask t) => t.exerciseId != null
+      ? MockExercises.byId(t.exerciseId!).dose(s)
+      : s.t(t.detailKey ?? '');
+
   bool _isDone(DailyTask t) =>
       t.exerciseId != null ? _store.isDone(t.exerciseId!) : (_otherDone[t.id] ?? false);
 
@@ -44,6 +54,7 @@ class _TodayTasksCardState extends State<TodayTasksCard> {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final s = S.of(context);
     final muted = theme.colorScheme.onSurfaceVariant;
 
     return ValueListenableBuilder<Set<String>>(
@@ -62,7 +73,7 @@ class _TodayTasksCardState extends State<TodayTasksCard> {
                   child: Row(
                     children: [
                       Expanded(
-                        child: Text('Bugünün görevleri',
+                        child: Text(s.t('home.todayTasks'),
                             style: theme.textTheme.titleSmall
                                 ?.copyWith(fontWeight: FontWeight.w700)),
                       ),
@@ -88,7 +99,7 @@ class _TodayTasksCardState extends State<TodayTasksCard> {
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
                                 Text(
-                                  t.title,
+                                  _title(s, t),
                                   style: theme.textTheme.bodyMedium?.copyWith(
                                     fontWeight: FontWeight.w500,
                                     color: _isDone(t) ? muted : null,
@@ -97,7 +108,7 @@ class _TodayTasksCardState extends State<TodayTasksCard> {
                                         : null,
                                   ),
                                 ),
-                                Text(t.detail,
+                                Text(_detail(s, t),
                                     style: theme.textTheme.bodySmall
                                         ?.copyWith(color: muted)),
                               ],

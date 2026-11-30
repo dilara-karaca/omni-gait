@@ -4,7 +4,7 @@ import 'package:flutter/material.dart';
 import '../../core/theme/app_colors.dart';
 import '../../data/analysis/metric_catalog.dart';
 import '../../data/models/gait_session.dart';
-import '../utils/date_format.dart';
+import '../../l10n/s.dart';
 
 /// Tek bir sonucun ölçümden ölçüme seyri + doktorun hedef çizgisi.
 class MetricTrendChart extends StatelessWidget {
@@ -22,6 +22,7 @@ class MetricTrendChart extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final s = S.of(context);
     final muted = theme.colorScheme.onSurfaceVariant;
     final small = theme.textTheme.labelSmall?.copyWith(color: muted);
 
@@ -79,7 +80,7 @@ class MetricTrendChart extends StatelessWidget {
                 alignment: def.higherIsBetter ? Alignment.topLeft : Alignment.bottomLeft,
                 style: small?.copyWith(
                     color: AppColors.success, fontWeight: FontWeight.w700),
-                labelResolver: (_) => 'Hedef',
+                labelResolver: (_) => s.t('chart.target'),
               ),
             ),
           ]),
@@ -92,7 +93,7 @@ class MetricTrendChart extends StatelessWidget {
                 reservedSize: 52,
                 interval: def.axisStep,
                 getTitlesWidget: (v, _) => Text(
-                  def.format(v),
+                  def.format(s, v),
                   style: small,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
@@ -111,7 +112,7 @@ class MetricTrendChart extends StatelessWidget {
                   }
                   return Padding(
                     padding: const EdgeInsets.only(top: 4),
-                    child: Text(formatDayMonthShort(sessions[i].date), style: small),
+                    child: Text(s.dayMonthShort(sessions[i].date), style: small),
                   );
                 },
               ),

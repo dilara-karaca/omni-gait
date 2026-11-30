@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../core/theme/app_colors.dart';
 import '../../data/analysis/insights.dart';
 import '../../data/mock/mock_data.dart';
+import '../../l10n/s.dart';
 import 'widgets/doctor_note_card.dart';
 import 'widgets/latest_results_card.dart';
 import 'widgets/score_summary_card.dart';
@@ -14,6 +15,7 @@ class HomeScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final s = S.of(context);
     final muted = theme.colorScheme.onSurfaceVariant;
 
     // Şimdilik örnek veri. Gerçek veri gelince sadece bu kaynak değişecek.
@@ -33,17 +35,17 @@ class HomeScreen extends StatelessWidget {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text('Merhaba, ${child.parentName} Hanım',
+                      Text(s.t('home.greeting', {'name': child.parentName}),
                           style: theme.textTheme.bodyMedium?.copyWith(color: muted)),
                       const SizedBox(height: 2),
-                      Text("${child.name}'in yürüyüşü",
+                      Text(s.t('home.title', {'child': child.name}),
                           style: theme.textTheme.headlineSmall
                               ?.copyWith(fontWeight: FontWeight.w700)),
                     ],
                   ),
                 ),
                 IconButton(
-                  tooltip: 'Bildirimler',
+                  tooltip: s.t('home.notifications'),
                   onPressed: () {},
                   icon: const Icon(Icons.notifications_none),
                 ),
@@ -68,7 +70,7 @@ class HomeScreen extends StatelessWidget {
                   const SizedBox(width: 8),
                   Expanded(
                     child: Text(
-                      Insights.homeHeadline(now, prev),
+                      Insights.homeHeadline(s, now, prev),
                       style: theme.textTheme.bodyMedium
                           ?.copyWith(fontWeight: FontWeight.w500),
                     ),

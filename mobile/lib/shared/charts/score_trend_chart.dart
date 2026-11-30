@@ -4,7 +4,7 @@ import 'package:flutter/material.dart';
 import '../../core/theme/app_colors.dart';
 import '../../data/models/gait_session.dart';
 import '../../data/models/treatment_event.dart';
-import '../utils/date_format.dart';
+import '../../l10n/s.dart';
 
 /// Yürüyüş skorunun zaman içindeki seyri.
 /// [compact] modda eksen ve etiketler gizlenir (liste kartı için).
@@ -28,6 +28,7 @@ class ScoreTrendChart extends StatelessWidget {
   Widget build(BuildContext context) {
     if (sessions.isEmpty) return SizedBox(height: height);
     final theme = Theme.of(context);
+    final s = S.of(context);
     final muted = theme.colorScheme.onSurfaceVariant;
     final small = theme.textTheme.labelSmall?.copyWith(color: muted);
 
@@ -88,7 +89,7 @@ class ScoreTrendChart extends StatelessWidget {
                     alignment: Alignment.topLeft,
                     style: small?.copyWith(
                         color: AppColors.success, fontWeight: FontWeight.w700),
-                    labelResolver: (_) => 'Doktorun hedefi: $target',
+                    labelResolver: (_) => s.t('chart.doctorTarget', {'t': target}),
                   ),
                 ),
             ],
@@ -105,7 +106,7 @@ class ScoreTrendChart extends StatelessWidget {
                       alignment: Alignment.topRight,
                       style: small?.copyWith(
                           color: AppColors.warning, fontWeight: FontWeight.w700),
-                      labelResolver: (_) => t.title,
+                      labelResolver: (_) => s.t(t.titleKey),
                     ),
                   ),
             ],
@@ -132,7 +133,7 @@ class ScoreTrendChart extends StatelessWidget {
                   final d = start.add(Duration(days: v.round()));
                   return Padding(
                     padding: const EdgeInsets.only(top: 4),
-                    child: Text(formatDayMonthShort(d), style: small),
+                    child: Text(s.dayMonthShort(d), style: small),
                   );
                 },
               ),

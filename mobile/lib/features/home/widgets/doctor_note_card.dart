@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../../core/theme/app_colors.dart';
 import '../../../data/models/doctor_note.dart';
-import '../../../shared/utils/date_format.dart';
+import '../../../l10n/s.dart';
 
 /// Doktorun bıraktığı son not.
 class DoctorNoteCard extends StatelessWidget {
@@ -12,6 +12,7 @@ class DoctorNoteCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final s = S.of(context);
     return Card(
       clipBehavior: Clip.antiAlias,
       child: IntrinsicHeight(
@@ -26,12 +27,13 @@ class DoctorNoteCard extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      'Doktorunuzdan not · ${note.author} · ${formatDayMonth(note.date)}',
+                      s.t('home.doctorNote',
+                          {'author': note.author, 'date': s.dayMonth(note.date)}),
                       style: theme.textTheme.labelMedium
                           ?.copyWith(color: theme.colorScheme.onSurfaceVariant),
                     ),
                     const SizedBox(height: 6),
-                    Text(note.text, style: theme.textTheme.bodyMedium),
+                    Text(s.t(note.textKey), style: theme.textTheme.bodyMedium),
                   ],
                 ),
               ),

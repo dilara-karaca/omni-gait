@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../data/analysis/metric_catalog.dart';
 import '../../../data/models/gait_session.dart';
+import '../../../l10n/s.dart';
 import '../../../shared/widgets/date_block.dart';
 import '../../../shared/widgets/status_icon.dart';
 import '../metric_detail_screen.dart';
@@ -37,6 +38,7 @@ class _SessionResultCardState extends State<SessionResultCard> {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final t = S.of(context);
     final muted = theme.colorScheme.onSurfaceVariant;
     final s = widget.session;
     final all = MetricCatalog.evaluate(s);
@@ -63,12 +65,13 @@ class _SessionResultCardState extends State<SessionResultCard> {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text('Yürüyüş ölçümü',
+                        Text(t.t('meas.walkTest'),
                             style: theme.textTheme.titleSmall
                                 ?.copyWith(fontWeight: FontWeight.w700)),
                         const SizedBox(height: 2),
                         Text(
-                          '${s.withOrthosis ? 'Ortezli' : 'Ortezsiz'} · ${s.usedSteps} adım',
+                          '${t.t(s.withOrthosis ? 'common.withOrthosis' : 'common.withoutOrthosis')} · '
+                          '${t.t('common.steps', {'n': s.usedSteps})}',
                           style: theme.textTheme.bodySmall?.copyWith(color: muted),
                         ),
                         const SizedBox(height: 8),
@@ -89,7 +92,7 @@ class _SessionResultCardState extends State<SessionResultCard> {
               child: shown.isEmpty
                   ? Padding(
                       padding: const EdgeInsets.all(12),
-                      child: Text('Bu filtrede sonuç yok.',
+                      child: Text(t.t('common.noResults'),
                           style: theme.textTheme.bodyMedium?.copyWith(color: muted)),
                     )
                   : ResultTable(
@@ -107,7 +110,7 @@ class _SessionResultCardState extends State<SessionResultCard> {
                       SessionDetailScreen(session: s, previous: widget.previous),
                 )),
                 icon: const Icon(Icons.insert_chart_outlined),
-                label: const Text('Bu ölçümün tüm grafikleri'),
+                label: Text(t.t('meas.allCharts')),
               ),
             ),
             const SizedBox(height: 4),

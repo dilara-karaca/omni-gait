@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../core/theme/app_colors.dart';
+import '../../l10n/s.dart';
 import 'info_sheet.dart';
 
 /// Başlıklı kart. [info] verilirse sağ üstte (i) butonu çıkar.
@@ -59,7 +60,7 @@ class SectionCard extends StatelessWidget {
                   ),
                 if (info != null)
                   IconButton(
-                    tooltip: 'Bu ne anlatıyor?',
+                    tooltip: S.of(context).t('common.whatIsThis'),
                     visualDensity: VisualDensity.compact,
                     icon: Icon(Icons.info_outline,
                         size: 20, color: theme.colorScheme.onSurfaceVariant),

@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../../l10n/s.dart';
+
 /// Henüz tasarımı tamamlanmamış sayfalar için geçici içerik.
 class ComingSoonView extends StatelessWidget {
   const ComingSoonView({super.key});
@@ -7,6 +9,7 @@ class ComingSoonView extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final s = S.of(context);
     return Center(
       child: Padding(
         padding: const EdgeInsets.all(24),
@@ -19,10 +22,10 @@ class ComingSoonView extends StatelessWidget {
               color: theme.colorScheme.primary,
             ),
             const SizedBox(height: 12),
-            Text('Yakında', style: theme.textTheme.titleMedium),
+            Text(s.t('common.comingSoon'), style: theme.textTheme.titleMedium),
             const SizedBox(height: 4),
             Text(
-              'Bu sayfa tasarım tamamlanınca eklenecek.',
+              s.t('common.comingSoonText'),
               textAlign: TextAlign.center,
               style: theme.textTheme.bodyMedium?.copyWith(
                 color: theme.colorScheme.onSurfaceVariant,

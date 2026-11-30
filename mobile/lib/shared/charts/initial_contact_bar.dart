@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../core/theme/app_colors.dart';
 import '../../data/models/gait_session.dart';
+import '../../l10n/s.dart';
 
 /// Adımların ilk basış şekline göre dağılımı: topuk / tüm taban / parmak ucu.
 class InitialContactBar extends StatelessWidget {
@@ -44,7 +45,7 @@ class InitialContactBar extends StatelessWidget {
                           alignment: Alignment.center,
                           child: (share[k] ?? 0) >= 0.12
                               ? Text(
-                                  '%${((share[k] ?? 0) * 100).round()}',
+                                  S.of(context).pct((share[k] ?? 0) * 100),
                                   style: const TextStyle(
                                     color: Colors.white,
                                     fontSize: 11,
@@ -64,9 +65,9 @@ class InitialContactBar extends StatelessWidget {
   }
 
   /// Renk açıklaması için ayrı kullanılır.
-  static Map<String, Color> get legend => {
-        'Topukla': AppColors.success,
-        'Tüm tabanla': AppColors.primary,
-        'Parmak ucuyla': AppColors.warning,
+  static Map<String, Color> legend(S s) => {
+        s.t('contact.heel'): AppColors.success,
+        s.t('contact.flat'): AppColors.primary,
+        s.t('contact.toe'): AppColors.warning,
       };
 }

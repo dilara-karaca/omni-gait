@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 
 import '../../core/theme/app_colors.dart';
+import '../../l10n/s.dart';
 
 /// Yürüyüş skoru halkası. Açılışta 0'dan skora kadar dolar.
 class ScoreRing extends StatelessWidget {
@@ -15,7 +16,7 @@ class ScoreRing extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     return Semantics(
-      label: 'Yürüyüş skoru 100 üzerinden $score',
+      label: '${S.of(context).t('home.score')}: $score / 100',
       child: TweenAnimationBuilder<double>(
         tween: Tween(begin: 0, end: score.toDouble()),
         duration: const Duration(milliseconds: 900),

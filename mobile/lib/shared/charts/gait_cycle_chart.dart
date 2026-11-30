@@ -2,6 +2,7 @@ import 'package:fl_chart/fl_chart.dart';
 import 'package:flutter/material.dart';
 
 import '../../core/theme/app_colors.dart';
+import '../../l10n/s.dart';
 import '../widgets/chart_legend.dart';
 
 /// Bir adım döngüsü (%0–100) boyunca sol ve sağ bacak eğrisi.
@@ -18,7 +19,7 @@ class GaitCycleChart extends StatelessWidget {
     this.yUnit = '°',
     this.bandLower,
     this.bandUpper,
-    this.bandLabel = 'Normal aralık',
+    this.bandLabel,
     this.shadeFrom,
     this.shadeTo,
     this.shadeLabel,
@@ -33,7 +34,8 @@ class GaitCycleChart extends StatelessWidget {
   final String yUnit;
   final List<double>? bandLower;
   final List<double>? bandUpper;
-  final String bandLabel;
+  /// Gri bant açıklaması; verilmezse "Normal aralık".
+  final String? bandLabel;
   final double? shadeFrom;
   final double? shadeTo;
   final String? shadeLabel;
@@ -57,6 +59,7 @@ class GaitCycleChart extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final s = S.of(context);
     final muted = theme.colorScheme.onSurfaceVariant;
     final small = theme.textTheme.labelSmall?.copyWith(color: muted);
     final hasBand = bandLower != null && bandUpper != null;
@@ -124,11 +127,11 @@ class GaitCycleChart extends StatelessWidget {
                     interval: 50,
                     getTitlesWidget: (v, _) {
                       final t = v == 0
-                          ? 'adım başı'
+                          ? s.t('chart.stepStart')
                           : v == 50
-                              ? 'ayak havada →'
+                              ? s.t('chart.footInAir')
                               : v == 100
-                                  ? 'adım sonu'
+                                  ? s.t('chart.stepEnd')
                                   : '';
                       return Padding(
                         padding: const EdgeInsets.only(top: 4),
@@ -143,9 +146,10 @@ class GaitCycleChart extends StatelessWidget {
         ),
         const SizedBox(height: 8),
         ChartLegend(items: [
-          const LegendItem('Sol', AppColors.leftLeg),
-          const LegendItem('Sağ', AppColors.rightLeg),
-          if (hasBand) LegendItem(bandLabel, bandColor, isArea: true),
+          LegendItem(s.t('common.left'), AppColors.leftLeg),
+          LegendItem(s.t('common.right'), AppColors.rightLeg),
+          if (hasBand)
+            LegendItem(bandLabel ?? s.t('common.normalRange'), bandColor, isArea: true),
           if (hasShade && shadeLabel != null)
             LegendItem(shadeLabel!, AppColors.success.withValues(alpha: 0.3),
                 isArea: true),

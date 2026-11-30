@@ -4,6 +4,7 @@ import '../models/child_profile.dart';
 import '../models/daily_task.dart';
 import '../models/doctor_note.dart';
 import '../models/gait_session.dart';
+import '../models/report.dart';
 import '../models/treatment_event.dart';
 import 'mock_exercises.dart';
 
@@ -54,8 +55,8 @@ abstract final class MockData {
 
   /// Gelişim grafiğinde işaretlenen tedavi olayları.
   static final List<TreatmentEvent> treatments = [
-    TreatmentEvent(date: DateTime(2026, 11, 2), title: 'Botoks'),
-    TreatmentEvent(date: DateTime(2026, 11, 16), title: 'Yeni ortez'),
+    TreatmentEvent(date: DateTime(2026, 11, 2), titleKey: 'mock.botox'),
+    TreatmentEvent(date: DateTime(2026, 11, 16), titleKey: 'mock.newOrthosis'),
   ];
 
   /// Verilen ölçümden bir önceki ölçüm (yoksa null).
@@ -70,25 +71,48 @@ abstract final class MockData {
   /// Bugünün görevleri. Egzersizler, fizyoterapistin bugün atadıklarından gelir.
   static final List<DailyTask> todayTasks = [
     for (final e in MockExercises.all.where((e) => e.assignedToday))
-      DailyTask(
-        id: 'ex_${e.id}',
-        type: TaskType.exercise,
-        title: e.name,
-        detail: e.dose,
-        exerciseId: e.id,
-      ),
+      DailyTask(id: 'ex_${e.id}', type: TaskType.exercise, exerciseId: e.id),
     const DailyTask(
       id: 't_orthosis',
       type: TaskType.orthosis,
-      title: 'Ortez takma',
-      detail: 'Günde 6 saat',
+      titleKey: 'profile.remOrthosis',
+      detailKey: 'task.orthosisDetail',
     ),
   ];
+
+  /// Doktor raporları (yeniden eskiye).
+  static final List<DoctorReport> reports = [
+    DoctorReport(
+      date: DateTime(2026, 11, 26),
+      titleKey: 'report.monthly',
+      noteKey: 'report.note1',
+      author: 'Dr. Kaya',
+    ),
+    DoctorReport(
+      date: DateTime(2026, 10, 29),
+      titleKey: 'report.monthly',
+      noteKey: 'report.note2',
+      author: 'Dr. Kaya',
+    ),
+    DoctorReport(
+      date: DateTime(2026, 10, 1),
+      titleKey: 'report.initial',
+      noteKey: 'report.note3',
+      author: 'Dr. Kaya',
+    ),
+  ];
+
+  /// Yaklaşan kontrol randevusu.
+  static final nextAppointment = DateTime(2026, 12, 10, 10, 30);
+
+  /// Cihaz durumu (örnek).
+  static const deviceConnected = true;
+  static const deviceBatteryPct = 82;
 
   static final doctorNote = DoctorNote(
     author: 'Dr. Kaya',
     date: DateTime(2026, 11, 26),
-    text: 'Topuk basma güzel gidiyor. Germe egzersizine her gün devam edelim.',
+    textKey: 'mock.doctorNote',
   );
 
   // ---------------------------------------------------------------------------

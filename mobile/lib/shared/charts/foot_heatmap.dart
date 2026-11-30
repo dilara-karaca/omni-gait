@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../core/theme/app_colors.dart';
+import '../../l10n/s.dart';
 
 /// Tabanlıktaki 5 FSR'nin basınç ısı haritası (iki ayak, üstten görünüm).
 /// Renkler basıncın yoğunluğudur, uyarı anlamına gelmez.
@@ -22,6 +23,7 @@ class FootHeatmap extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final s = S.of(context);
     final muted = theme.colorScheme.onSurfaceVariant;
     final outline = theme.colorScheme.outlineVariant;
     final fill = theme.colorScheme.surfaceContainerHighest;
@@ -53,15 +55,15 @@ class FootHeatmap extends StatelessWidget {
         Row(
           mainAxisAlignment: MainAxisAlignment.spaceEvenly,
           children: [
-            foot(leftPressure, true, 'Sol ayak', leftLabel),
-            foot(rightPressure, false, 'Sağ ayak', rightLabel),
+            foot(leftPressure, true, s.t('heat.leftFoot'), leftLabel),
+            foot(rightPressure, false, s.t('heat.rightFoot'), rightLabel),
           ],
         ),
         const SizedBox(height: 10),
         Row(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            Text('az basınç',
+            Text(s.t('heat.low'),
                 style: theme.textTheme.bodySmall?.copyWith(color: muted)),
             const SizedBox(width: 6),
             Container(
@@ -76,7 +78,7 @@ class FootHeatmap extends StatelessWidget {
               ),
             ),
             const SizedBox(width: 6),
-            Text('çok basınç',
+            Text(s.t('heat.high'),
                 style: theme.textTheme.bodySmall?.copyWith(color: muted)),
           ],
         ),

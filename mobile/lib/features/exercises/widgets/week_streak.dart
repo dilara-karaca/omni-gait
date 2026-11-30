@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../../core/theme/app_colors.dart';
+import '../../../l10n/s.dart';
 
 /// Pzt–Paz arası haftalık seri. Yapılan günler tikli, bugün çerçeveli.
 class WeekStreak extends StatelessWidget {
@@ -16,11 +17,10 @@ class WeekStreak extends StatelessWidget {
   final int today;
   final bool todayDone;
 
-  static const _labels = ['Pzt', 'Sal', 'Çar', 'Per', 'Cum', 'Cmt', 'Paz'];
-
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final s = S.of(context);
     final muted = theme.colorScheme.onSurfaceVariant;
     return Row(
       mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -52,7 +52,7 @@ class WeekStreak extends StatelessWidget {
                 ),
                 const SizedBox(height: 4),
                 Text(
-                  _labels[d - 1],
+                  s.weekday(d),
                   style: theme.textTheme.labelSmall?.copyWith(
                     color: isToday ? AppColors.primary : muted,
                     fontWeight: isToday ? FontWeight.w700 : FontWeight.w500,

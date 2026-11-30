@@ -4,6 +4,7 @@ import '../../core/theme/app_colors.dart';
 import '../../data/mock/mock_exercises.dart';
 import '../../data/models/exercise.dart';
 import '../../data/stores/exercise_store.dart';
+import '../../l10n/s.dart';
 import 'exercise_detail_screen.dart';
 import 'widgets/week_streak.dart';
 
@@ -21,6 +22,7 @@ class _ExercisesScreenState extends State<ExercisesScreen> {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final s = S.of(context);
     final muted = theme.colorScheme.onSurfaceVariant;
     final todays = MockExercises.all.where((e) => e.assignedToday).toList();
     final today = DateTime.now().weekday;
@@ -38,7 +40,7 @@ class _ExercisesScreenState extends State<ExercisesScreen> {
         );
 
     return Scaffold(
-      appBar: AppBar(title: const Text('Egzersizler')),
+      appBar: AppBar(title: Text(s.t('nav.exercises'))),
       body: ValueListenableBuilder<Set<String>>(
         valueListenable: _store.doneToday,
         builder: (context, done, _) {
@@ -58,7 +60,7 @@ class _ExercisesScreenState extends State<ExercisesScreen> {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        'Bugün ${todays.length} egzersizden $doneToday tanesi tamamlandı',
+                        s.t('ex.todayProgress', {'total': todays.length, 'done': doneToday}),
                         style: theme.textTheme.titleSmall
                             ?.copyWith(fontWeight: FontWeight.w700),
                       ),
@@ -73,7 +75,7 @@ class _ExercisesScreenState extends State<ExercisesScreen> {
                         ),
                       ),
                       const SizedBox(height: 8),
-                      Text('Fizyoterapistinizin programı · ${MockExercises.physioName}',
+                      Text(s.t('ex.program', {'name': MockExercises.physioName}),
                           style: theme.textTheme.bodySmall?.copyWith(color: muted)),
                     ],
                   ),
@@ -88,7 +90,7 @@ class _ExercisesScreenState extends State<ExercisesScreen> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text('Bu hafta',
+                      Text(s.t('ex.thisWeek'),
                           style: theme.textTheme.titleSmall
                               ?.copyWith(fontWeight: FontWeight.w700)),
                       const SizedBox(height: 12),
@@ -107,8 +109,8 @@ class _ExercisesScreenState extends State<ExercisesScreen> {
                 spacing: 8,
                 runSpacing: 4,
                 children: [
-                  chip('Bugün', null),
-                  for (final c in ExerciseCategory.values) chip(c.label, c),
+                  chip(s.t('ex.today'), null),
+                  for (final c in ExerciseCategory.values) chip(c.label(s), c),
                 ],
               ),
               const SizedBox(height: 10),
@@ -149,6 +151,7 @@ class _ExerciseTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final s = S.of(context);
     final muted = theme.colorScheme.onSurfaceVariant;
     return Card(
       clipBehavior: Clip.antiAlias,
@@ -174,20 +177,20 @@ class _ExerciseTile extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(exercise.name,
+                    Text(exercise.name(s),
                         style: theme.textTheme.titleSmall?.copyWith(
                           fontWeight: FontWeight.w700,
                           decoration: done ? TextDecoration.lineThrough : null,
                           color: done ? muted : null,
                         )),
                     const SizedBox(height: 2),
-                    Text('${exercise.category.label} · ${exercise.dose}',
+                    Text('${exercise.category.label(s)} · ${exercise.dose(s)}',
                         style: theme.textTheme.bodySmall?.copyWith(color: muted)),
                   ],
                 ),
               ),
               IconButton(
-                tooltip: done ? 'Yapılmadı olarak işaretle' : 'Yapıldı olarak işaretle',
+                tooltip: s.t(done ? 'ex.markUndone' : 'ex.markDone'),
                 onPressed: onToggle,
                 icon: Icon(
                   done ? Icons.check_circle : Icons.radio_button_unchecked,

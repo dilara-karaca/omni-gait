@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../core/theme/app_colors.dart';
 import '../../data/analysis/metric_catalog.dart';
+import '../../l10n/s.dart';
 
 /// Hedefte: yeşil tik. Takipte: turuncu ünlem (kırmızı kullanılmaz).
 class StatusIcon extends StatelessWidget {
@@ -12,8 +13,8 @@ class StatusIcon extends StatelessWidget {
   static Color colorOf(MetricStatus s) =>
       s == MetricStatus.onTarget ? AppColors.success : AppColors.warning;
 
-  static String labelOf(MetricStatus s) =>
-      s == MetricStatus.onTarget ? 'Hedefte' : 'Takipte';
+  static String labelOf(S t, MetricStatus s) =>
+      t.t(s == MetricStatus.onTarget ? 'common.onTarget' : 'common.watch');
 
   @override
   Widget build(BuildContext context) {
@@ -21,7 +22,7 @@ class StatusIcon extends StatelessWidget {
       status == MetricStatus.onTarget ? Icons.check_circle : Icons.error_outline,
       size: size,
       color: colorOf(status),
-      semanticLabel: labelOf(status),
+      semanticLabel: labelOf(S.of(context), status),
     );
   }
 }
@@ -36,12 +37,13 @@ class StatusSummary extends StatelessWidget {
     final on = results.where((r) => r.status == MetricStatus.onTarget).length;
     final watch = results.length - on;
     final style = Theme.of(context).textTheme.bodyMedium;
+    final t = S.of(context);
     Widget part(MetricStatus s, int n) => Row(
           mainAxisSize: MainAxisSize.min,
           children: [
             StatusIcon(status: s, size: 18),
             const SizedBox(width: 4),
-            Text('$n ${StatusIcon.labelOf(s)}',
+            Text('$n ${StatusIcon.labelOf(t, s)}',
                 style: style?.copyWith(
                     color: StatusIcon.colorOf(s), fontWeight: FontWeight.w600)),
           ],

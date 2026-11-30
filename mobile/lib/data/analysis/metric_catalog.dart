@@ -1,6 +1,6 @@
 import 'dart:math' as math;
 
-import '../../shared/utils/number_format.dart';
+import '../../l10n/s.dart';
 import '../mock/mock_data.dart';
 import '../models/gait_session.dart';
 import 'gait_metrics.dart';
@@ -15,12 +15,10 @@ enum MetricGraph { none, foot, knee, hip, muscle }
 class MetricDef {
   const MetricDef({
     required this.id,
-    required this.name,
-    required this.sensor,
+    required this.sensorKey,
     required this.higherIsBetter,
     required this.extract,
     required this.format,
-    required this.plain,
     required this.axisMin,
     required this.axisMax,
     required this.axisStep,
@@ -28,18 +26,14 @@ class MetricDef {
   });
 
   final String id;
-  final String name;
 
-  /// Verinin geldiği sensör.
-  final String sensor;
+  /// Verinin geldiği sensörün metin anahtarı (ör. 'insole').
+  final String sensorKey;
   final bool higherIsBetter;
   final double Function(GaitSession s) extract;
 
   /// Değeri birimiyle yazar: "%58", "24°", "0,87 m/sn".
-  final String Function(double v) format;
-
-  /// Ebeveyn diliyle 1–2 cümlelik açıklama.
-  final String plain;
+  final String Function(S s, double v) format;
   final double axisMin;
   final double axisMax;
   final double axisStep;
@@ -48,7 +42,15 @@ class MetricDef {
   /// Doktorun bu çocuk için girdiği hedef.
   double get target => MockData.targets[id]!;
 
-  String get targetText => '${format(target)} ${higherIsBetter ? 've üstü' : 've altı'}';
+  String name(S s) => s.t('metric.$id.name');
+
+  /// Ebeveyn diliyle 1–2 cümlelik açıklama.
+  String plain(S s) => s.t('metric.$id.plain');
+
+  String sensor(S s) => s.t('sensor.$sensorKey');
+
+  String targetText(S s) =>
+      s.t(higherIsBetter ? 'target.orAbove' : 'target.orBelow', {'v': format(s, target)});
 
   MetricStatus statusOf(double v) =>
       (higherIsBetter ? v >= target : v <= target)
@@ -61,14 +63,14 @@ class MetricResult {
   final MetricDef def;
   final double value;
   MetricStatus get status => def.statusOf(value);
-  String get display => def.format(value);
+  String display(S s) => def.format(s, value);
 }
 
 abstract final class MetricCatalog {
-  static String _pct(double v) => '%${v.round()}';
-  static String _deg(double v) => '${v.round()}°';
+  static String _pct(S s, double v) => s.pct(v);
+  static String _deg(S s, double v) => '${v.round()}°';
 
-  static const _levels = ['Düşük', 'Orta', 'Yüksek'];
+  static const _levels = ['level.low', 'level.medium', 'level.high'];
 
   static double _kneeStance(GaitSession s) =>
       (GaitMetrics.midStance(s.knee.left) + GaitMetrics.midStance(s.knee.right)) / 2;
@@ -80,26 +82,20 @@ abstract final class MetricCatalog {
   static final List<MetricDef> all = [
     MetricDef(
       id: 'score',
-      name: 'Yürüyüş skoru',
-      sensor: 'Tüm sensörler',
+      sensorKey: 'all',
       higherIsBetter: true,
       extract: (s) => s.score.toDouble(),
-      format: (v) => '${v.round()} / 100',
-      plain: 'Yürüyüşün genel durumunu tek sayıyla özetler. 100, sağlıklı bir '
-          'çocuğun yürüyüşüdür. Yükselmesi yürüyüşün düzeldiğini gösterir.',
+      format: (s, v) => '${v.round()} / 100',
       axisMin: 40,
       axisMax: 100,
       axisStep: 20,
     ),
     MetricDef(
       id: 'heel_left',
-      name: 'Topuk basma (sol)',
-      sensor: 'Tabanlık',
+      sensorKey: 'insole',
       higherIsBetter: true,
       extract: (s) => s.foot.left.heelContactPct,
       format: _pct,
-      plain: 'Sol ayakla atılan adımların yüzde kaçında topuğun yere değdiğini '
-          'gösterir. Artması, parmak ucuna basmanın azaldığı anlamına gelir.',
       axisMin: 0,
       axisMax: 100,
       axisStep: 20,
@@ -107,13 +103,10 @@ abstract final class MetricCatalog {
     ),
     MetricDef(
       id: 'heel_right',
-      name: 'Topuk basma (sağ)',
-      sensor: 'Tabanlık',
+      sensorKey: 'insole',
       higherIsBetter: true,
       extract: (s) => s.foot.right.heelContactPct,
       format: _pct,
-      plain: 'Sağ ayakla atılan adımların yüzde kaçında topuğun yere değdiğini '
-          'gösterir. Artması, parmak ucuna basmanın azaldığı anlamına gelir.',
       axisMin: 0,
       axisMax: 100,
       axisStep: 20,
@@ -121,13 +114,10 @@ abstract final class MetricCatalog {
     ),
     MetricDef(
       id: 'knee_stance',
-      name: 'Basarken diz bükülmesi',
-      sensor: 'Hareket sensörü',
+      sensorKey: 'motion',
       higherIsBetter: false,
       extract: _kneeStance,
       format: _deg,
-      plain: 'Ayak yerdeyken dizin ne kadar bükük durduğunu gösterir. Fazla '
-          'olması çömelerek yürüme demektir. Azalması iyiye işarettir.',
       axisMin: 0,
       axisMax: 40,
       axisStep: 10,
@@ -135,13 +125,10 @@ abstract final class MetricCatalog {
     ),
     MetricDef(
       id: 'pelvis_tilt',
-      name: 'Kalçanın öne eğimi',
-      sensor: 'Hareket sensörü',
+      sensorKey: 'motion',
       higherIsBetter: false,
       extract: (s) => s.pelvis.anteriorTiltDeg,
       format: _deg,
-      plain: 'Yürürken kalçanın öne ne kadar eğildiğini gösterir. Fazla olması '
-          'kalça kaslarının gergin olduğunu gösterebilir.',
       axisMin: 0,
       axisMax: 30,
       axisStep: 10,
@@ -149,53 +136,40 @@ abstract final class MetricCatalog {
     ),
     MetricDef(
       id: 'symmetry',
-      name: 'Sağ–sol denge',
-      sensor: 'Tabanlık + hareket sensörü',
+      sensorKey: 'insoleMotion',
       higherIsBetter: true,
       extract: (s) => s.spatio.stepTimeSymmetryPct,
       format: _pct,
-      plain: 'İki bacağın adımlarının ne kadar eşit olduğunu gösterir. %100 tam '
-          'eşit demektir.',
       axisMin: 60,
       axisMax: 100,
       axisStep: 10,
     ),
     MetricDef(
       id: 'speed',
-      name: 'Yürüme hızı',
-      sensor: 'Hareket sensörü',
+      sensorKey: 'motion',
       higherIsBetter: true,
       extract: (s) => s.spatio.speedMps,
-      format: (v) => '${fmtNum(v, 2)} m/sn',
-      plain: '10 metrelik yolda ölçülen yürüme hızıdır. Çocuğun günlük hayatta ne '
-          'kadar rahat hareket ettiğinin en önemli göstergelerinden biridir.',
+      format: (s, v) => '${s.dec(v, 2)} ${s.t('unit.mps')}',
       axisMin: 0.4,
       axisMax: 1.4,
       axisStep: 0.2,
     ),
     MetricDef(
       id: 'scissor',
-      name: 'Bacakların çaprazlanması',
-      sensor: 'Mesafe sensörü',
+      sensorKey: 'distance',
       higherIsBetter: false,
       extract: (s) => s.scissor.events.toDouble(),
-      format: (v) => '${v.round()} adım',
-      plain: 'Yürürken iki bacağın birbirine çok yaklaştığı ya da çaprazlandığı '
-          'adım sayısıdır. Sık olması takılma ve düşme riskini artırır.',
+      format: (s, v) => s.t('common.steps', {'n': v.round()}),
       axisMin: 0,
       axisMax: 10,
       axisStep: 2,
     ),
     MetricDef(
       id: 'calf',
-      name: 'Baldır kası sertliği',
-      sensor: 'Kas sensörü',
+      sensorKey: 'muscle',
       higherIsBetter: false,
       extract: _calf,
-      format: (v) => _levels[math.min(2, math.max(0, v.round()))],
-      plain: 'Baldır kasının yürürken ne kadar ve ne zaman kasıldığına göre '
-          'hesaplanır. Yüksek olması parmak ucuna basmayla ilişkili olabilir. '
-          'Tanı koymaz, doktorunuz muayeneyle birlikte değerlendirir.',
+      format: (s, v) => s.t(_levels[math.min(2, math.max(0, v.round()))]),
       axisMin: 0,
       axisMax: 2,
       axisStep: 1,
@@ -203,26 +177,20 @@ abstract final class MetricCatalog {
     ),
     MetricDef(
       id: 'pci',
-      name: 'Yorulma değeri',
-      sensor: 'Nabız sensörü',
+      sensorKey: 'pulse',
       higherIsBetter: false,
       extract: (s) => s.physiologicalCostIndex,
-      format: (v) => fmtNum(v, 2),
-      plain: 'Yürümenin çocuğu ne kadar yorduğunu gösterir. Nabızdaki artışın '
-          'yürüme hızına bölünmesiyle bulunur. Düşük olması iyidir.',
+      format: (s, v) => s.dec(v, 2),
       axisMin: 0,
       axisMax: 1.2,
       axisStep: 0.3,
     ),
     MetricDef(
       id: 'spo2_after',
-      name: 'Oksijen (yürüyüş sonrası)',
-      sensor: 'Nabız sensörü',
+      sensorKey: 'pulse',
       higherIsBetter: true,
       extract: (s) => s.vitals.spo2AfterPct.toDouble(),
       format: _pct,
-      plain: 'Kandaki oksijen düzeyidir. Yürüyüşten sonra düşmesi beklenen bir '
-          'durum değildir.',
       axisMin: 85,
       axisMax: 100,
       axisStep: 5,
@@ -235,23 +203,19 @@ abstract final class MetricCatalog {
       [for (final d in all) MetricResult(d, d.extract(s))];
 
   /// Bir sonuç için tek cümlelik, sade yorum.
-  static String sentence(MetricDef d, GaitSession s, GaitSession? prev) {
+  static String sentence(S t, MetricDef d, GaitSession s, GaitSession? prev) {
     final v = d.extract(s);
     var trend = '';
     if (prev != null && prev.withOrthosis == s.withOrthosis) {
       final pv = d.extract(prev);
-      if (d.format(pv) == d.format(v)) {
-        trend = 'Geçen ölçümle aynı. ';
+      if (d.format(t, pv) == d.format(t, v)) {
+        trend = t.t('trend.same');
       } else {
         final better = d.higherIsBetter ? v > pv : v < pv;
-        trend = better
-            ? 'Geçen ölçüme göre iyileşti. '
-            : 'Geçen ölçüme göre biraz geriledi. ';
+        trend = t.t(better ? 'trend.better' : 'trend.worse');
       }
     }
-    final tail = d.statusOf(v) == MetricStatus.onTarget
-        ? 'Doktorunuzun hedefinde.'
-        : 'Henüz hedefe ulaşmadı, doktorunuz takip ediyor.';
+    final tail = t.t(d.statusOf(v) == MetricStatus.onTarget ? 'tail.on' : 'tail.watch');
     return '$trend$tail';
   }
 }
