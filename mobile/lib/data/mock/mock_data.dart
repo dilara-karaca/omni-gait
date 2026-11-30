@@ -4,6 +4,7 @@ import '../models/child_profile.dart';
 import '../models/daily_task.dart';
 import '../models/doctor_note.dart';
 import '../models/gait_session.dart';
+import '../models/treatment_event.dart';
 
 /// Cihaz ve sunucu hazır olana kadar kullanılan ÖRNEK veriler.
 /// Gerçek veri gelince ekranlar değişmez, sadece bu kaynak değişir.
@@ -30,6 +31,37 @@ abstract final class MockData {
   static GaitSession get latest => sessions.last;
   static GaitSession? get previous =>
       sessions.length > 1 ? sessions[sessions.length - 2] : null;
+
+  /// Doktorun bu çocuk için koyduğu skor hedefi.
+  static const scoreTarget = 80;
+
+  /// Doktorun bu çocuk için girdiği hedefler (e-Nabız'daki referans değerinin karşılığı).
+  /// SP'de herkese uyan tek bir normal yoktur; hedefler çocuğa göre belirlenir.
+  static const Map<String, double> targets = {
+    'score': 80,
+    'heel_left': 80,
+    'heel_right': 80,
+    'knee_stance': 15,
+    'pelvis_tilt': 15,
+    'symmetry': 90,
+    'speed': 0.90,
+    'scissor': 3,
+    'calf': 1, // 0 = düşük, 1 = orta, 2 = yüksek
+    'pci': 0.60,
+    'spo2_after': 95,
+  };
+
+  /// Gelişim grafiğinde işaretlenen tedavi olayları.
+  static final List<TreatmentEvent> treatments = [
+    TreatmentEvent(date: DateTime(2026, 11, 2), title: 'Botoks'),
+    TreatmentEvent(date: DateTime(2026, 11, 16), title: 'Yeni ortez'),
+  ];
+
+  /// Verilen ölçümden bir önceki ölçüm (yoksa null).
+  static GaitSession? previousOf(GaitSession s) {
+    final i = sessions.indexOf(s);
+    return i > 0 ? sessions[i - 1] : null;
+  }
 
   static const weeklyExerciseDone = 4;
   static const weeklyExerciseTarget = 7;

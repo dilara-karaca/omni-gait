@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../core/theme/app_colors.dart';
+import '../utils/number_format.dart';
 
 /// Önceki ölçüme göre değişimi gösteren küçük etiket: ▲ +4 / ▼ −2 / = aynı.
 /// [higherIsBetter] false ise azalma iyi kabul edilir (ör. diz bükülmesi).
@@ -13,6 +14,7 @@ class ChangeBadge extends StatelessWidget {
     this.label,
     this.higherIsBetter = true,
     this.threshold = 0.5,
+    this.fractionDigits = 0,
   });
 
   final double delta;
@@ -20,6 +22,7 @@ class ChangeBadge extends StatelessWidget {
   final String? label;
   final bool higherIsBetter;
   final double threshold;
+  final int fractionDigits;
 
   @override
   Widget build(BuildContext context) {
@@ -33,7 +36,7 @@ class ChangeBadge extends StatelessWidget {
         : (delta > 0 ? Icons.arrow_upward : Icons.arrow_downward);
     final value = same
         ? 'aynı'
-        : '${delta > 0 ? '+' : '−'}${delta.abs().round()}$suffix';
+        : '${delta > 0 ? '+' : '−'}${fmtNum(delta.abs(), fractionDigits)}$suffix';
 
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),

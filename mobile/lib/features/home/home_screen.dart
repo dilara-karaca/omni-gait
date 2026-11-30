@@ -3,9 +3,8 @@ import 'package:flutter/material.dart';
 import '../../core/theme/app_colors.dart';
 import '../../data/analysis/insights.dart';
 import '../../data/mock/mock_data.dart';
-import '../../shared/widgets/change_badge.dart';
 import 'widgets/doctor_note_card.dart';
-import 'widgets/metric_tile.dart';
+import 'widgets/latest_results_card.dart';
 import 'widgets/score_summary_card.dart';
 import 'widgets/today_tasks_card.dart';
 
@@ -21,10 +20,6 @@ class HomeScreen extends StatelessWidget {
     const child = MockData.child;
     final now = MockData.latest;
     final prev = MockData.previous;
-    // Ortezli ve ortezsiz ölçümler karşılaştırılmaz: önceki ölçüm farklıysa değişim gösterilmez.
-    final cmp = (prev != null && prev.withOrthosis == now.withOrthosis) ? prev : null;
-
-    final symmetryNow = now.spatio.stepTimeSymmetryPct;
 
     return Scaffold(
       body: SafeArea(
@@ -83,51 +78,8 @@ class HomeScreen extends StatelessWidget {
             ),
             const SizedBox(height: 10),
 
-            // 3 küçük kart
-            IntrinsicHeight(
-              child: Row(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  Expanded(
-                    child: MetricTile(
-                      title: 'Topuk basma',
-                      value:
-                          '%${now.foot.left.heelContactPct.round()} / %${now.foot.right.heelContactPct.round()}',
-                      subtitle: 'sol / sağ',
-                      badge: cmp != null
-                          ? ChangeBadge(
-                              delta: now.heelContactAvgPct - cmp.heelContactAvgPct,
-                              suffix: ' puan',
-                            )
-                          : null,
-                    ),
-                  ),
-                  const SizedBox(width: 8),
-                  Expanded(
-                    child: MetricTile(
-                      title: 'Denge',
-                      value: '%${symmetryNow.round()}',
-                      subtitle: 'sağ–sol',
-                      badge: cmp != null
-                          ? ChangeBadge(
-                              delta: symmetryNow - cmp.spatio.stepTimeSymmetryPct,
-                              suffix: ' puan',
-                            )
-                          : null,
-                    ),
-                  ),
-                  const SizedBox(width: 8),
-                  const Expanded(
-                    child: MetricTile(
-                      title: 'Egzersiz',
-                      value:
-                          '${MockData.weeklyExerciseDone}/${MockData.weeklyExerciseTarget}',
-                      subtitle: 'gün, bu hafta',
-                    ),
-                  ),
-                ],
-              ),
-            ),
+            // Son ölçümün e-Nabız tarzı özeti
+            LatestResultsCard(session: now),
             const SizedBox(height: 10),
 
             TodayTasksCard(tasks: MockData.todayTasks),

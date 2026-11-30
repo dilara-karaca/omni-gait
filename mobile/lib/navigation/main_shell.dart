@@ -40,7 +40,7 @@ class _MainShellState extends State<MainShell> {
           NavigationDestination(
             icon: Icon(Icons.bar_chart_outlined),
             selectedIcon: Icon(Icons.bar_chart),
-            label: 'Ölçümler',
+            label: 'Ölçümlerim',
           ),
           NavigationDestination(
             icon: Icon(Icons.fitness_center_outlined),
