@@ -6,6 +6,7 @@ import '../../l10n/s.dart';
 import '../../shared/charts/score_trend_chart.dart';
 import 'progress_screen.dart';
 import 'widgets/session_result_card.dart';
+import '../../shared/widgets/tappable.dart';
 
 /// Ölçümlerim: e-Nabız "Tahlillerim" düzeninde ölçüm listesi.
 class MeasurementsScreen extends StatefulWidget {
@@ -43,9 +44,7 @@ class _MeasurementsScreenState extends State<MeasurementsScreen> {
         padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
         children: [
           // Gelişim kartı
-          Card(
-            clipBehavior: Clip.antiAlias,
-            child: InkWell(
+          TappableCard(
               onTap: () => Navigator.of(context).push(
                 MaterialPageRoute(builder: (_) => const ProgressScreen()),
               ),
@@ -66,7 +65,7 @@ class _MeasurementsScreenState extends State<MeasurementsScreen> {
                         Text(s.t('meas.seeAll'),
                             style: theme.textTheme.labelLarge?.copyWith(
                                 color: AppColors.primary, fontWeight: FontWeight.w700)),
-                        const Icon(Icons.chevron_right, color: AppColors.primary),
+                        const TapArrow(),
                       ],
                     ),
                     const SizedBox(height: 4),
@@ -86,7 +85,6 @@ class _MeasurementsScreenState extends State<MeasurementsScreen> {
                   ],
                 ),
               ),
-            ),
           ),
           const SizedBox(height: 14),
           Wrap(

@@ -6,6 +6,7 @@ import '../../../l10n/s.dart';
 import '../../../shared/widgets/date_block.dart';
 import '../../../shared/widgets/status_icon.dart';
 import '../../measurements/metric_detail_screen.dart';
+import '../../../shared/widgets/tappable.dart';
 
 /// Son ölçümün e-Nabız tarzı özeti: tarih kutusu, "7 Hedefte · 4 Takipte"
 /// ve takipteki sonuçların listesi.
@@ -51,13 +52,18 @@ class LatestResultsCard extends StatelessWidget {
                   style: theme.textTheme.labelLarge?.copyWith(color: muted)),
               const SizedBox(height: 4),
               for (final r in watch)
-                InkWell(
-                  borderRadius: BorderRadius.circular(8),
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 6),
+                  child: Material(
+                    color: Colors.transparent,
+                    shape: Tappable.shape(radius: 10),
+                    clipBehavior: Clip.antiAlias,
+                    child: InkWell(
                   onTap: () => Navigator.of(context).push(MaterialPageRoute(
                     builder: (_) => MetricDetailScreen(def: r.def, session: session),
                   )),
                   child: Padding(
-                    padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 2),
+                    padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 10),
                     child: Row(
                       children: [
                         StatusIcon(status: r.status, size: 18),
@@ -67,8 +73,10 @@ class LatestResultsCard extends StatelessWidget {
                         Text(r.display(s),
                             style: theme.textTheme.bodyMedium
                                 ?.copyWith(fontWeight: FontWeight.w700)),
-                        Icon(Icons.chevron_right, size: 18, color: muted),
+                        const TapArrow(size: 20),
                       ],
+                    ),
+                  ),
                     ),
                   ),
                 ),

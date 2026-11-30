@@ -9,6 +9,7 @@ import '../../../shared/widgets/status_icon.dart';
 import '../metric_detail_screen.dart';
 import '../session_detail_screen.dart';
 import 'result_table.dart';
+import '../../../shared/widgets/tappable.dart';
 
 /// Ölçüm filtresi: Tümü / Hedefte / Takipte.
 enum ResultFilter { all, onTarget, watch }
@@ -50,6 +51,7 @@ class _SessionResultCardState extends State<SessionResultCard> {
     };
 
     return Card(
+      shape: Tappable.shape(),
       clipBehavior: Clip.antiAlias,
       child: Column(
         children: [
@@ -102,9 +104,14 @@ class _SessionResultCardState extends State<SessionResultCard> {
                       )),
                     ),
             ),
-            Align(
-              alignment: Alignment.centerRight,
-              child: TextButton.icon(
+            Padding(
+              padding: const EdgeInsets.fromLTRB(8, 4, 8, 4),
+              child: OutlinedButton.icon(
+                style: OutlinedButton.styleFrom(
+                  minimumSize: const Size.fromHeight(46),
+                  side: const BorderSide(color: AppColors.primary, width: 1.5),
+                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                ),
                 onPressed: () => Navigator.of(context).push(MaterialPageRoute(
                   builder: (_) =>
                       SessionDetailScreen(session: s, previous: widget.previous),
@@ -113,7 +120,7 @@ class _SessionResultCardState extends State<SessionResultCard> {
                 label: Text(t.t('meas.allCharts')),
               ),
             ),
-            const SizedBox(height: 4),
+            const SizedBox(height: 8),
           ],
         ],
       ),

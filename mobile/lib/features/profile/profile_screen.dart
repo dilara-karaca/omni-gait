@@ -7,6 +7,7 @@ import '../../data/models/child_profile.dart';
 import '../../l10n/locale_controller.dart';
 import '../../l10n/s.dart';
 import '../../shared/widgets/date_block.dart';
+import '../../shared/widgets/tappable.dart';
 
 /// Profil: çocuğun bilgileri, sağlık ekibi, raporlar, randevu, hatırlatıcılar,
 /// cihaz ve ayarlar (dil dahil).
@@ -277,7 +278,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
               subtitle: Text(langCode == null
                   ? s.t('profile.languageSystem')
                   : _languageNames[langCode] ?? langCode),
-              trailing: const Icon(Icons.chevron_right),
+              trailing: const TapArrow(),
               onTap: () async {
                 await _pickLanguage(s);
                 if (mounted) setState(() {});
@@ -300,11 +301,13 @@ class _ProfileScreenState extends State<ProfileScreen> {
               leading: const Icon(Icons.delete_outline, color: AppColors.danger),
               title: Text(s.t('profile.deleteData'),
                   style: const TextStyle(color: AppColors.danger)),
+              trailing: const TapArrow(),
               onTap: () => _confirmDelete(s),
             ),
             ListTile(
               leading: const Icon(Icons.logout),
               title: Text(s.t('profile.logout')),
+              trailing: const TapArrow(),
               onTap: () => ScaffoldMessenger.of(context).showSnackBar(
                 SnackBar(content: Text(s.t('profile.logoutSoon'))),
               ),

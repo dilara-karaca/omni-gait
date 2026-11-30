@@ -4,6 +4,7 @@ import '../../../core/theme/app_colors.dart';
 import '../../../data/analysis/metric_catalog.dart';
 import '../../../l10n/s.dart';
 import '../../../shared/widgets/status_icon.dart';
+import '../../../shared/widgets/tappable.dart';
 
 /// e-Nabız'daki tahlil tablosu gibi: durum · ölçüm · sonuç · hedef.
 /// Takipteki satırlar turuncu arka planla öne çıkar. Satıra dokununca detay açılır.
@@ -41,7 +42,7 @@ class ResultTable extends StatelessWidget {
               color: r.status == MetricStatus.watch
                   ? AppColors.warning.withValues(alpha: 0.12)
                   : theme.colorScheme.surfaceContainerHighest.withValues(alpha: 0.4),
-              borderRadius: BorderRadius.circular(10),
+              shape: Tappable.shape(radius: 10),
               child: InkWell(
                 borderRadius: BorderRadius.circular(10),
                 onTap: () => onTap(r),
@@ -74,7 +75,7 @@ class ResultTable extends StatelessWidget {
                           style: theme.textTheme.bodySmall?.copyWith(color: muted),
                         ),
                       ),
-                      Icon(Icons.chevron_right, size: 18, color: muted),
+                      const TapArrow(size: 20),
                     ],
                   ),
                 ),

@@ -7,6 +7,7 @@ import '../../data/stores/exercise_store.dart';
 import '../../l10n/s.dart';
 import 'exercise_detail_screen.dart';
 import 'widgets/week_streak.dart';
+import '../../shared/widgets/tappable.dart';
 
 class ExercisesScreen extends StatefulWidget {
   const ExercisesScreen({super.key});
@@ -154,6 +155,7 @@ class _ExerciseTile extends StatelessWidget {
     final s = S.of(context);
     final muted = theme.colorScheme.onSurfaceVariant;
     return Card(
+      shape: Tappable.shape(),
       clipBehavior: Clip.antiAlias,
       child: InkWell(
         onTap: () => Navigator.of(context).push(MaterialPageRoute(
@@ -189,6 +191,7 @@ class _ExerciseTile extends StatelessWidget {
                   ],
                 ),
               ),
+              const TapArrow(),
               IconButton(
                 tooltip: s.t(done ? 'ex.markUndone' : 'ex.markDone'),
                 onPressed: onToggle,
