@@ -1,30 +1,20 @@
-// This is a basic Flutter widget test.
-//
-// To perform an interaction with a widget in your test, use the WidgetTester
-// utility in the flutter_test package. For example, you can send tap and scroll
-// gestures. You can also use WidgetTester to find child widgets in the widget
-// tree, read text, and verify that the values of widget properties are correct.
-
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-import 'package:omnigait/main.dart';
+import 'package:omnigait/app.dart';
 
 void main() {
-  testWidgets('Counter increments smoke test', (WidgetTester tester) async {
-    // Build our app and trigger a frame.
-    await tester.pumpWidget(const MyApp());
+  testWidgets('Uygulama Ana Sayfa ile açılır ve sekmeler arasında geçilir',
+      (WidgetTester tester) async {
+    await tester.pumpWidget(const OmniGaitApp());
 
-    // Verify that our counter starts at 0.
-    expect(find.text('0'), findsOneWidget);
-    expect(find.text('1'), findsNothing);
+    // Ana Sayfa hem üst başlıkta hem alt barda görünür.
+    expect(find.text('Ana Sayfa'), findsNWidgets(2));
+    expect(find.byType(NavigationBar), findsOneWidget);
 
-    // Tap the '+' icon and trigger a frame.
-    await tester.tap(find.byIcon(Icons.add));
-    await tester.pump();
-
-    // Verify that our counter has incremented.
-    expect(find.text('0'), findsNothing);
-    expect(find.text('1'), findsOneWidget);
+    // Ölçümler sekmesine geçince başlık da Ölçümler olur.
+    await tester.tap(find.text('Ölçümler'));
+    await tester.pumpAndSettle();
+    expect(find.text('Ölçümler'), findsNWidgets(2));
   });
 }
