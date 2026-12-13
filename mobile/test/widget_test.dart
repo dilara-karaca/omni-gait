@@ -12,12 +12,20 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('Ana Sayfa'), findsOneWidget);
-    expect(find.text("Elif'in yürüyüşü"), findsOneWidget);
+    expect(find.text('Yürüyüş özeti'), findsOneWidget);
     expect(find.text('Son ölçüm sonuçları'), findsOneWidget);
 
     await tester.tap(find.text('Ölçümlerim'));
     await tester.pumpAndSettle();
     expect(find.text('Ölçümlerim'), findsNWidgets(2));
+
+    await tester.tap(find.text('Egzersizler'));
+    await tester.pumpAndSettle();
+    expect(find.text('Egzersizler'), findsNWidgets(2));
+
+    await tester.tap(find.text('Profil'));
+    await tester.pumpAndSettle();
+    expect(find.text('Hasta bilgileri'), findsOneWidget);
   });
 
   testWidgets('Dil İngilizce ve Arapça olarak değiştirilebilir',
@@ -33,6 +41,6 @@ void main() {
     expect(find.text('الرئيسية'), findsOneWidget);
     expect(Directionality.of(tester.element(find.text('الرئيسية'))), TextDirection.rtl);
 
-    appLocale.value = null;
+    appLocale.value = const Locale('tr');
   });
 }

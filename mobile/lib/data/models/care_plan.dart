@@ -1,8 +1,8 @@
 import '../../l10n/s.dart';
 import '../library/exercise_library.dart';
-import 'child_profile.dart';
 import 'doctor_note.dart';
 import 'exercise.dart';
+import 'patient_profile.dart';
 import 'report.dart';
 import 'treatment_event.dart';
 
@@ -11,26 +11,24 @@ import 'treatment_event.dart';
 /// JSON biçimi: docs/mobil_veri_sozlesmesi.md
 class CarePlan {
   const CarePlan({
-    required this.child,
+    required this.patient,
     required this.team,
     required this.targets,
     required this.exercises,
     required this.medications,
-    required this.orthosis,
     required this.appointments,
     required this.reports,
     required this.notes,
     required this.treatments,
   });
 
-  final ChildProfile child;
+  final PatientProfile patient;
   final CareTeam team;
 
-  /// Doktorun bu çocuk için girdiği hedefler (sonuç id'si → değer).
+  /// Doktorun bu hasta için girdiği hedefler (sonuç id'si → değer).
   final Map<String, double> targets;
   final List<AssignedExercise> exercises;
   final List<Medication> medications;
-  final OrthosisPlan? orthosis;
   final List<Appointment> appointments; // yakından uzağa
   final List<DoctorReport> reports; // yeniden eskiye
   final List<DoctorNote> notes; // yeniden eskiye
@@ -47,7 +45,7 @@ class CarePlan {
     List<T> list<T>(String key, T Function(Map<String, dynamic>) f) =>
         [for (final e in (j[key] as List? ?? const [])) f(e as Map<String, dynamic>)];
     return CarePlan(
-      child: ChildProfile.fromJson(j['child'] as Map<String, dynamic>),
+      patient: PatientProfile.fromJson(j['patient'] as Map<String, dynamic>),
       team: CareTeam.fromJson(j['team'] as Map<String, dynamic>),
       targets: {
         for (final e in (j['targets'] as Map<String, dynamic>).entries)
@@ -55,9 +53,6 @@ class CarePlan {
       },
       exercises: list('exercises', AssignedExercise.fromJson),
       medications: list('medications', Medication.fromJson),
-      orthosis: j['orthosis'] == null
-          ? null
-          : OrthosisPlan.fromJson(j['orthosis'] as Map<String, dynamic>),
       appointments: list('appointments', Appointment.fromJson)
         ..sort((a, b) => a.date.compareTo(b.date)),
       reports: list('reports', DoctorReport.fromJson)
@@ -89,6 +84,7 @@ class AssignedExercise {
     this.reps,
     this.holdSeconds,
     this.reminderTime,
+    this.cueBpm,
     this.note,
   });
 
@@ -103,11 +99,18 @@ class AssignedExercise {
   /// Hatırlatma saati, "17:00" biçiminde (yoksa hatırlatma yok).
   final String? reminderTime;
 
-  /// Fizyoterapistin bu çocuğa özel notu (kendi dilinde).
+  /// Ritim yardımcısı (metronom) temposu, dakikada vuruş. Sadece ritimli
+  /// egzersizlerde; fizyoterapist girmezse egzersizin varsayılanı kullanılır.
+  final int? cueBpm;
+
+  /// Fizyoterapistin bu hastaya özel notu (kendi dilinde).
   final String? note;
   final String assignedBy;
 
   String get id => exercise.id;
+
+  /// Ritim yardımcısının temposu (ritimsiz egzersizlerde null).
+  int? get rhythmBpm => exercise.usesRhythm ? (cueBpm ?? exercise.defaultCueBpm) : null;
   bool get isTimed => holdSeconds != null;
   ExerciseCategory get category => exercise.category;
   String name(S s) => exercise.name(s);
@@ -129,6 +132,7 @@ class AssignedExercise {
         holdSeconds: j['holdSeconds'] as int?,
         weekdays: {for (final d in j['weekdays'] as List) d as int},
         reminderTime: j['reminderTime'] as String?,
+        cueBpm: j['cueBpm'] as int?,
         note: j['note'] as String?,
         assignedBy: j['assignedBy'] as String,
       );
@@ -142,11 +146,15 @@ class Medication {
     required this.dose,
     required this.times,
     required this.assignedBy,
+    this.note,
   });
 
   final String id;
   final String name;
   final String dose;
+
+  /// Doktorun kullanım notu (ör. "Yemekten 30 dk önce").
+  final String? note;
 
   /// Günlük alım saatleri, "09:00" biçiminde.
   final List<String> times;
@@ -158,18 +166,7 @@ class Medication {
         dose: j['dose'] as String,
         times: [for (final t in j['times'] as List) t as String],
         assignedBy: j['assignedBy'] as String,
-      );
-}
-
-/// Ortez (AFO) kullanım planı.
-class OrthosisPlan {
-  const OrthosisPlan({required this.hoursPerDay, required this.assignedBy});
-  final int hoursPerDay;
-  final String assignedBy;
-
-  factory OrthosisPlan.fromJson(Map<String, dynamic> j) => OrthosisPlan(
-        hoursPerDay: j['hoursPerDay'] as int,
-        assignedBy: j['assignedBy'] as String,
+        note: j['note'] as String?,
       );
 }
 

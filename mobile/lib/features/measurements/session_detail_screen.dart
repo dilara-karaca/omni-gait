@@ -1,15 +1,17 @@
 import 'package:flutter/material.dart';
 
 import '../../core/theme/app_colors.dart';
-import '../../data/analysis/gait_metrics.dart';
+import '../../data/analysis/gait_reference.dart';
 import '../../data/analysis/insights.dart';
-import '../../data/mock/mock_data.dart';
 import '../../data/models/gait_session.dart';
 import '../../l10n/s.dart';
+import '../../shared/charts/arm_swing_chart.dart';
 import '../../shared/charts/foot_heatmap.dart';
+import '../../shared/charts/freeze_timeline.dart';
 import '../../shared/charts/gait_cycle_chart.dart';
 import '../../shared/charts/initial_contact_bar.dart';
 import '../../shared/charts/level_gauge.dart';
+import '../../shared/charts/stride_time_chart.dart';
 import '../../shared/widgets/change_badge.dart';
 import '../../shared/widgets/chart_legend.dart';
 import '../../shared/widgets/score_ring.dart';
@@ -17,7 +19,8 @@ import '../../shared/widgets/section_card.dart';
 import '../../shared/widgets/stat_box.dart';
 import 'section_info.dart';
 
-/// Tek bir ölçümün detayı. Her bölüm bir sensör grubunun verisini gösterir.
+/// Tek bir ölçümün tam raporu. Her bölüm bir sensör grubunun verisini gösterir.
+/// Sıra, Parkinson'da önem sırasıdır: donma, yürüme, dönüş, adım düzeni, kollar...
 class SessionDetailScreen extends StatelessWidget {
   const SessionDetailScreen({super.key, required this.session, this.previous});
 
@@ -31,10 +34,8 @@ class SessionDetailScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     final t = S.of(context);
     final s = session;
-    // Ortezli/ortezsiz farklıysa karşılaştırma yapılmaz.
-    final p = (previous != null && previous!.withOrthosis == s.withOrthosis)
-        ? previous
-        : null;
+    // İlaç durumu farklıysa (etkisinde / etkisi geçmiş) karşılaştırma yapılmaz.
+    final p = (previous != null && previous!.medState == s.medState) ? previous : null;
     const gap = SizedBox(height: 12);
 
     return Scaffold(
@@ -48,21 +49,27 @@ class SessionDetailScreen extends StatelessWidget {
           ],
           _SummaryCard(session: s, previous: previous, comparable: p),
           gap,
+          _FreezeSection(session: s, previous: p),
+          gap,
+          _WalkingSection(session: s, previous: p),
+          gap,
+          _TurningSection(session: s, previous: p),
+          gap,
+          _RhythmSection(session: s, previous: p),
+          gap,
+          _ArmsSection(session: s, previous: p),
+          gap,
+          _ClearanceSection(session: s, previous: p),
+          gap,
+          _PostureSection(session: s, previous: p),
+          gap,
           _FootSection(session: s, previous: p),
-          gap,
-          _KneeSection(session: s, previous: p),
-          gap,
-          _HipSection(session: s, previous: p),
           gap,
           _SymmetrySection(session: s),
           gap,
           _MuscleSection(session: s),
           gap,
-          _WalkingSection(session: s, previous: p),
-          gap,
-          _ScissorSection(session: s, previous: p),
-          gap,
-          _VitalsSection(session: s, previous: p),
+          _VitalsSection(session: s),
         ],
       ),
     );
@@ -139,7 +146,7 @@ class _SummaryCard extends StatelessWidget {
                           style: theme.textTheme.labelLarge?.copyWith(color: muted)),
                       const SizedBox(height: 4),
                       Text(
-                        '${t.t(session.withOrthosis ? 'common.measuredWithOrthosis' : 'common.measuredWithoutOrthosis')} · '
+                        '${Insights.medCondition(t, session)}\n'
                         '${t.t('common.steps', {'n': session.usedSteps})}',
                         style: theme.textTheme.bodySmall?.copyWith(color: muted),
                       ),
@@ -169,6 +176,416 @@ class _SummaryCard extends StatelessWidget {
             ),
           ],
         ),
+      ),
+    );
+  }
+}
+
+class _FreezeSection extends StatelessWidget {
+  const _FreezeSection({required this.session, required this.previous});
+  final GaitSession session;
+  final GaitSession? previous;
+
+  @override
+  Widget build(BuildContext context) {
+    final t = S.of(context);
+    final f = session.freezing;
+    final p = previous;
+    return SectionCard(
+      title: t.t('session.freezing'),
+      icon: Icons.pan_tool_outlined,
+      sensor: 'IMU · FSR',
+      info: t.t(SectionInfo.freezing),
+      summary: f.count == 0
+          ? t.t('session.freezeNone')
+          : t.t('session.freezeSummary', {'n': f.count, 's': t.num1(f.totalSeconds)}),
+      child: Column(
+        children: [
+          FreezeTimeline(timeline: f.timeline),
+          const SizedBox(height: 12),
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Expanded(
+                child: StatBox(
+                  label: t.t('session.freezeCount'),
+                  value: '${f.count}',
+                  badge: p == null
+                      ? null
+                      : ChangeBadge(
+                          delta: (f.count - p.freezing.count).toDouble(),
+                          higherIsBetter: false,
+                        ),
+                ),
+              ),
+              const SizedBox(width: 8),
+              Expanded(
+                child: StatBox(
+                  label: t.t('session.freezeTotal'),
+                  value: t.num1(f.totalSeconds),
+                  unit: t.t('common.seconds'),
+                ),
+              ),
+              const SizedBox(width: 8),
+              Expanded(
+                child: StatBox(
+                  label: t.t('session.freezeTurn'),
+                  value: '${f.duringTurn}',
+                ),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _WalkingSection extends StatelessWidget {
+  const _WalkingSection({required this.session, required this.previous});
+  final GaitSession session;
+  final GaitSession? previous;
+
+  @override
+  Widget build(BuildContext context) {
+    final t = S.of(context);
+    final sp = session.spatio;
+    final p = previous;
+    return SectionCard(
+      title: t.t('session.walking'),
+      icon: Icons.directions_walk,
+      sensor: 'IMU · FSR',
+      info: t.t(SectionInfo.walking),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Expanded(
+            child: StatBox(
+              label: t.t('session.speed'),
+              value: t.dec(sp.speedMps, 2),
+              unit: t.t('unit.mps'),
+              badge: p == null
+                  ? null
+                  : ChangeBadge(
+                      delta: sp.speedMps - p.spatio.speedMps,
+                      fractionDigits: 2,
+                      threshold: 0.01,
+                    ),
+            ),
+          ),
+          const SizedBox(width: 8),
+          Expanded(
+            child: StatBox(
+              label: t.t('session.strideLength'),
+              value: '${(sp.strideLengthM * 100).round()}',
+              unit: t.t('unit.cm'),
+              badge: p == null
+                  ? null
+                  : ChangeBadge(
+                      delta: (sp.strideLengthM - p.spatio.strideLengthM) * 100,
+                      suffix: ' ${t.t('unit.cm')}',
+                    ),
+            ),
+          ),
+          const SizedBox(width: 8),
+          Expanded(
+            child: StatBox(
+              label: t.t('session.cadence'),
+              value: '${sp.cadenceSpm.round()}',
+              unit: t.t('unit.perMin'),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _TurningSection extends StatelessWidget {
+  const _TurningSection({required this.session, required this.previous});
+  final GaitSession session;
+  final GaitSession? previous;
+
+  @override
+  Widget build(BuildContext context) {
+    final t = S.of(context);
+    final tr = session.turning;
+    final p = previous;
+    return SectionCard(
+      title: t.t('session.turning'),
+      icon: Icons.u_turn_left,
+      sensor: 'IMU',
+      info: t.t(SectionInfo.turning),
+      summary: t.t('session.turnSummary',
+          {'s': t.num1(tr.durationS), 'n': tr.steps.round()}),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Expanded(
+            child: StatBox(
+              label: t.t('session.turnTime'),
+              value: t.num1(tr.durationS),
+              unit: t.t('common.seconds'),
+              badge: p == null
+                  ? null
+                  : ChangeBadge(
+                      delta: tr.durationS - p.turning.durationS,
+                      fractionDigits: 1,
+                      threshold: 0.1,
+                      higherIsBetter: false,
+                    ),
+            ),
+          ),
+          const SizedBox(width: 8),
+          Expanded(
+            child: StatBox(
+              label: t.t('session.turnSteps'),
+              value: '${tr.steps.round()}',
+              badge: p == null
+                  ? null
+                  : ChangeBadge(
+                      delta: (tr.steps.round() - p.turning.steps.round()).toDouble(),
+                      higherIsBetter: false,
+                    ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _RhythmSection extends StatelessWidget {
+  const _RhythmSection({required this.session, required this.previous});
+  final GaitSession session;
+  final GaitSession? previous;
+
+  @override
+  Widget build(BuildContext context) {
+    final t = S.of(context);
+    final sp = session.spatio;
+    final p = previous;
+    return SectionCard(
+      title: t.t('session.rhythm'),
+      icon: Icons.graphic_eq,
+      sensor: 'IMU · FSR',
+      info: t.t(SectionInfo.rhythm),
+      summary: t.t('session.rhythmSummary', {
+        'p': t.pct1(sp.strideTimeCvPct),
+        'n': t.pct1(GaitReference.strideCvPct),
+      }),
+      child: Column(
+        children: [
+          StrideTimeChart(
+            strideTimesS: session.strideTimesS,
+            healthyCvPct: GaitReference.strideCvPct,
+          ),
+          const SizedBox(height: 12),
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Expanded(
+                child: StatBox(
+                  label: t.t('session.variability'),
+                  value: t.pct1(sp.strideTimeCvPct),
+                  badge: p == null
+                      ? null
+                      : ChangeBadge(
+                          delta: sp.strideTimeCvPct - p.spatio.strideTimeCvPct,
+                          fractionDigits: 1,
+                          threshold: 0.1,
+                          suffix: t.t('common.points'),
+                          higherIsBetter: false,
+                        ),
+                ),
+              ),
+              const SizedBox(width: 8),
+              Expanded(
+                child: StatBox(
+                  label: t.t('session.doubleSupport'),
+                  value: t.pct(sp.doubleSupportPct),
+                  badge: p == null
+                      ? null
+                      : ChangeBadge(
+                          delta: sp.doubleSupportPct - p.spatio.doubleSupportPct,
+                          suffix: t.t('common.points'),
+                          higherIsBetter: false,
+                        ),
+                ),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _ArmsSection extends StatelessWidget {
+  const _ArmsSection({required this.session, required this.previous});
+  final GaitSession session;
+  final GaitSession? previous;
+
+  @override
+  Widget build(BuildContext context) {
+    final t = S.of(context);
+    final a = session.arms;
+    final p = previous;
+    String deg(double v) => '${v.round()}°';
+    return SectionCard(
+      title: t.t('session.arms'),
+      icon: Icons.back_hand_outlined,
+      sensor: 'IMU',
+      info: t.t(SectionInfo.arms),
+      summary: t.t('session.armsSummary', {
+        'l': deg(a.left.amplitudeDeg),
+        'r': deg(a.right.amplitudeDeg),
+        'd': t.pct(session.armAsymmetryPct),
+      }),
+      child: Column(
+        children: [
+          ArmSwingChart(arms: a),
+          const SizedBox(height: 12),
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Expanded(
+                child: StatBox(
+                  label: t.t('common.left'),
+                  value: deg(a.left.amplitudeDeg),
+                  badge: p == null
+                      ? null
+                      : ChangeBadge(
+                          delta: a.left.amplitudeDeg - p.arms.left.amplitudeDeg,
+                          suffix: '°',
+                        ),
+                ),
+              ),
+              const SizedBox(width: 8),
+              Expanded(
+                child: StatBox(
+                  label: t.t('common.right'),
+                  value: deg(a.right.amplitudeDeg),
+                  badge: p == null
+                      ? null
+                      : ChangeBadge(
+                          delta: a.right.amplitudeDeg - p.arms.right.amplitudeDeg,
+                          suffix: '°',
+                        ),
+                ),
+              ),
+              const SizedBox(width: 8),
+              Expanded(
+                child: StatBox(
+                  label: t.t('session.armDiff'),
+                  value: t.pct(session.armAsymmetryPct),
+                ),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _ClearanceSection extends StatelessWidget {
+  const _ClearanceSection({required this.session, required this.previous});
+  final GaitSession session;
+  final GaitSession? previous;
+
+  @override
+  Widget build(BuildContext context) {
+    final t = S.of(context);
+    final c = session.clearance;
+    final p = previous;
+    String cm(double v) => '${t.num1(v)} ${t.t('unit.cm')}';
+    return SectionCard(
+      title: t.t('session.clearance'),
+      icon: Icons.height,
+      sensor: 'ToF',
+      info: t.t(SectionInfo.clearance),
+      summary: t.t('session.clearanceSummary', {'l': cm(c.left), 'r': cm(c.right)}),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Expanded(
+            child: StatBox(
+              label: t.t('common.left'),
+              value: t.num1(c.left),
+              unit: t.t('unit.cm'),
+              badge: p == null
+                  ? null
+                  : ChangeBadge(
+                      delta: c.left - p.clearance.left,
+                      fractionDigits: 1,
+                      threshold: 0.1,
+                      suffix: ' ${t.t('unit.cm')}',
+                    ),
+            ),
+          ),
+          const SizedBox(width: 8),
+          Expanded(
+            child: StatBox(
+              label: t.t('common.right'),
+              value: t.num1(c.right),
+              unit: t.t('unit.cm'),
+              badge: p == null
+                  ? null
+                  : ChangeBadge(
+                      delta: c.right - p.clearance.right,
+                      fractionDigits: 1,
+                      threshold: 0.1,
+                      suffix: ' ${t.t('unit.cm')}',
+                    ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _PostureSection extends StatelessWidget {
+  const _PostureSection({required this.session, required this.previous});
+  final GaitSession session;
+  final GaitSession? previous;
+
+  @override
+  Widget build(BuildContext context) {
+    final t = S.of(context);
+    final tr = session.trunk;
+    final p = previous;
+    return SectionCard(
+      title: t.t('session.posture'),
+      icon: Icons.accessibility_new,
+      sensor: 'IMU',
+      info: t.t(SectionInfo.posture),
+      summary: t.t('session.postureSummary', {'d': '${tr.forwardLeanDeg.round()}°'}),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Expanded(
+            child: StatBox(
+              label: t.t('session.forwardLean'),
+              value: '${tr.forwardLeanDeg.round()}°',
+              badge: p == null
+                  ? null
+                  : ChangeBadge(
+                      delta: tr.forwardLeanDeg - p.trunk.forwardLeanDeg,
+                      suffix: '°',
+                      higherIsBetter: false,
+                    ),
+            ),
+          ),
+          const SizedBox(width: 8),
+          Expanded(
+            child: StatBox(
+              label: t.t('session.sideLean'),
+              value: '${tr.sideLeanDeg.round()}°',
+            ),
+          ),
+        ],
       ),
     );
   }
@@ -232,165 +649,6 @@ class _FootSection extends StatelessWidget {
             for (final e in InitialContactBar.legend(t).entries)
               LegendItem(e.key, e.value, isArea: true),
           ]),
-          const SizedBox(height: 12),
-          Row(
-            children: [
-              Expanded(
-                child: StatBox(
-                  label: t.t('session.medialLeft'),
-                  value: t.pct(f.left.medialLoadPct),
-                ),
-              ),
-              const SizedBox(width: 8),
-              Expanded(
-                child: StatBox(
-                  label: t.t('session.medialRight'),
-                  value: t.pct(f.right.medialLoadPct),
-                ),
-              ),
-            ],
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class _KneeSection extends StatelessWidget {
-  const _KneeSection({required this.session, required this.previous});
-  final GaitSession session;
-  final GaitSession? previous;
-
-  @override
-  Widget build(BuildContext context) {
-    final t = S.of(context);
-    final k = session.knee;
-    final p = previous;
-    final normal = List<double>.generate(101, (i) => MockData.normalKnee(i.toDouble()));
-    final midL = GaitMetrics.midStance(k.left);
-    final midR = GaitMetrics.midStance(k.right);
-    final normalMid = GaitMetrics.midStance(normal);
-    final bent = (midL + midR) / 2 - normalMid > 8;
-
-    return SectionCard(
-      title: t.t('session.knee'),
-      icon: Icons.accessibility_new,
-      sensor: 'IMU',
-      info: t.t(SectionInfo.knee),
-      summary: bent
-          ? t.t('session.kneeBent')
-          : t.t('session.kneeOk'),
-      child: Column(
-        children: [
-          GaitCycleChart(
-            left: k.left,
-            right: k.right,
-            minY: -10,
-            maxY: 80,
-            bandLower: [for (final v in normal) v - 6],
-            bandUpper: [for (final v in normal) v + 6],
-          ),
-          const SizedBox(height: 12),
-          Row(
-            children: [
-              Expanded(
-                child: StatBox(
-                  label: t.t('session.kneeStance'),
-                  value: '${midL.round()}° / ${midR.round()}°',
-                  badge: p == null
-                      ? null
-                      : ChangeBadge(
-                          delta: (midL + midR) / 2 -
-                              (GaitMetrics.midStance(p.knee.left) +
-                                      GaitMetrics.midStance(p.knee.right)) /
-                                  2,
-                          suffix: '°',
-                          higherIsBetter: false,
-                        ),
-                ),
-              ),
-              const SizedBox(width: 8),
-              Expanded(
-                child: StatBox(
-                  label: t.t('session.kneeSwing'),
-                  value: '${GaitMetrics.peakSwing(k.left).round()}° / '
-                      '${GaitMetrics.peakSwing(k.right).round()}°',
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 6),
-          Align(
-            alignment: Alignment.centerLeft,
-            child: Text(
-              t.t('session.kneeNormal', {
-                'a': '${normalMid.round()}°',
-                'b': '${GaitMetrics.peakSwing(normal).round()}°',
-              }),
-              style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                  color: Theme.of(context).colorScheme.onSurfaceVariant),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class _HipSection extends StatelessWidget {
-  const _HipSection({required this.session, required this.previous});
-  final GaitSession session;
-  final GaitSession? previous;
-
-  @override
-  Widget build(BuildContext context) {
-    final t = S.of(context);
-    final h = session.hip;
-    final p = previous;
-    final normal = List<double>.generate(101, (i) => MockData.normalHip(i.toDouble()));
-
-    return SectionCard(
-      title: t.t('session.hip'),
-      icon: Icons.airline_seat_legroom_normal,
-      sensor: 'IMU',
-      info: t.t(SectionInfo.hip),
-      child: Column(
-        children: [
-          GaitCycleChart(
-            left: h.left,
-            right: h.right,
-            minY: -20,
-            maxY: 60,
-            bandLower: [for (final v in normal) v - 6],
-            bandUpper: [for (final v in normal) v + 6],
-            height: 170,
-          ),
-          const SizedBox(height: 12),
-          Row(
-            children: [
-              Expanded(
-                child: StatBox(
-                  label: t.t('session.pelvisTilt'),
-                  value: '${session.pelvis.anteriorTiltDeg.round()}°',
-                  badge: p == null
-                      ? null
-                      : ChangeBadge(
-                          delta: session.pelvis.anteriorTiltDeg -
-                              p.pelvis.anteriorTiltDeg,
-                          suffix: '°',
-                          higherIsBetter: false,
-                        ),
-                ),
-              ),
-              const SizedBox(width: 8),
-              Expanded(
-                child: StatBox(
-                  label: t.t('session.pelvisObl'),
-                  value: '${session.pelvis.obliquityRangeDeg.round()}°',
-                ),
-              ),
-            ],
-          ),
         ],
       ),
     );
@@ -412,9 +670,10 @@ class _SymmetrySection extends StatelessWidget {
       final style = header
           ? theme.textTheme.labelMedium?.copyWith(color: muted)
           : theme.textTheme.bodyMedium;
-      Widget cell(String t, {TextAlign align = TextAlign.end, bool bold = false}) => Padding(
+      Widget cell(String text, {TextAlign align = TextAlign.end, bool bold = false}) =>
+          Padding(
             padding: const EdgeInsets.symmetric(vertical: 7),
-            child: Text(t,
+            child: Text(text,
                 textAlign: align,
                 style: bold ? style?.copyWith(fontWeight: FontWeight.w700) : style),
           );
@@ -434,16 +693,20 @@ class _SymmetrySection extends StatelessWidget {
     }
 
     String pct(double v) => t.pct(v);
-    final stepDiff = (s.spatio.stepTimeLeftS - s.spatio.stepTimeRightS).abs() /
-        ((s.spatio.stepTimeLeftS + s.spatio.stepTimeRightS) / 2) *
-        100;
 
+    /// İki değer arasındaki farkın büyük olana oranı (%).
+    String rel(double a, double b) {
+      final hi = a > b ? a : b;
+      return pct(hi == 0 ? 0 : (a - b).abs() / hi * 100);
+    }
+
+    final sp = s.spatio;
     return SectionCard(
       title: t.t('session.symmetry'),
       icon: Icons.compare_arrows,
-      sensor: 'FSR · IMU',
+      sensor: 'FSR · IMU · ToF',
       info: t.t(SectionInfo.symmetry),
-      summary: t.t('session.symmetrySummary', {'p': t.pct(s.spatio.stepTimeSymmetryPct)}),
+      summary: t.t('session.symmetrySummary', {'p': t.pct(sp.stepTimeSymmetryPct)}),
       child: Table(
         columnWidths: const {
           0: FlexColumnWidth(1.6),
@@ -454,12 +717,19 @@ class _SymmetrySection extends StatelessWidget {
         children: [
           row('', t.t('common.left'), t.t('common.right'), t.t('session.diff'), header: true),
           row(t.t('session.stepTime'),
-              '${t.dec(s.spatio.stepTimeLeftS, 2)} ${t.t('common.seconds')}',
-              '${t.dec(s.spatio.stepTimeRightS, 2)} ${t.t('common.seconds')}', pct(stepDiff)),
+              '${t.dec(sp.stepTimeLeftS, 2)} ${t.t('common.seconds')}',
+              '${t.dec(sp.stepTimeRightS, 2)} ${t.t('common.seconds')}',
+              rel(sp.stepTimeLeftS, sp.stepTimeRightS)),
+          row(t.t('session.armSwing'), '${s.arms.left.amplitudeDeg.round()}°',
+              '${s.arms.right.amplitudeDeg.round()}°', pct(s.armAsymmetryPct)),
+          row(t.t('session.footLift'), '${t.num1(s.clearance.left)} ${t.t('unit.cm')}',
+              '${t.num1(s.clearance.right)} ${t.t('unit.cm')}',
+              rel(s.clearance.left, s.clearance.right)),
           row(t.t('session.heelContact'), pct(s.foot.left.heelContactPct),
               pct(s.foot.right.heelContactPct),
               pct((s.foot.left.heelContactPct - s.foot.right.heelContactPct).abs())),
-          row(t.t('session.loadShare'), pct(s.foot.left.loadSharePct), pct(s.foot.right.loadSharePct),
+          row(t.t('session.loadShare'), pct(s.foot.left.loadSharePct),
+              pct(s.foot.right.loadSharePct),
               pct((s.foot.left.loadSharePct - s.foot.right.loadSharePct).abs())),
         ],
       ),
@@ -475,16 +745,15 @@ class _MuscleSection extends StatelessWidget {
   Widget build(BuildContext context) {
     final t = S.of(context);
     final m = session.calfMuscle;
-    final early = m.left.earlyActivation || m.right.earlyActivation;
+    final stiff =
+        m.left.level == ActivityLevel.high || m.right.level == ActivityLevel.high;
 
     return SectionCard(
       title: t.t('session.muscle'),
       icon: Icons.monitor_heart_outlined,
       sensor: 'EMG',
       info: t.t(SectionInfo.muscle),
-      summary: early
-          ? t.t('session.muscleEarly')
-          : t.t('session.muscleOk'),
+      summary: stiff ? t.t('session.muscleStiff') : t.t('session.muscleOk'),
       child: Column(
         children: [
           Row(
@@ -502,7 +771,7 @@ class _MuscleSection extends StatelessWidget {
             maxY: 120,
             yInterval: 40,
             yUnit: '',
-            shadeFrom: 15,
+            shadeFrom: 25,
             shadeTo: 55,
             shadeLabel: t.t('chart.muscleShade'),
             height: 150,
@@ -513,115 +782,14 @@ class _MuscleSection extends StatelessWidget {
   }
 }
 
-class _WalkingSection extends StatelessWidget {
-  const _WalkingSection({required this.session, required this.previous});
-  final GaitSession session;
-  final GaitSession? previous;
-
-  @override
-  Widget build(BuildContext context) {
-    final t = S.of(context);
-    final sp = session.spatio;
-    final p = previous;
-    return SectionCard(
-      title: t.t('session.walking'),
-      icon: Icons.directions_walk,
-      sensor: 'IMU · FSR',
-      info: t.t(SectionInfo.walking),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Expanded(
-            child: StatBox(
-              label: t.t('session.speed'),
-              value: t.dec(sp.speedMps, 2),
-              unit: t.t('unit.mps'),
-              badge: p == null
-                  ? null
-                  : ChangeBadge(
-                      delta: sp.speedMps - p.spatio.speedMps,
-                      fractionDigits: 2,
-                      threshold: 0.01,
-                    ),
-            ),
-          ),
-          const SizedBox(width: 8),
-          Expanded(
-            child: StatBox(
-              label: t.t('session.cadence'),
-              value: '${sp.cadenceSpm.round()}',
-              unit: t.t('unit.perMin'),
-            ),
-          ),
-          const SizedBox(width: 8),
-          Expanded(
-            child: StatBox(
-              label: t.t('session.stepLength'),
-              value: '${(sp.stepLengthM * 100).round()}',
-              unit: t.t('unit.cm'),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class _ScissorSection extends StatelessWidget {
-  const _ScissorSection({required this.session, required this.previous});
-  final GaitSession session;
-  final GaitSession? previous;
-
-  @override
-  Widget build(BuildContext context) {
-    final t = S.of(context);
-    final sc = session.scissor;
-    final p = previous;
-    return SectionCard(
-      title: t.t('session.scissor'),
-      icon: Icons.swap_horiz,
-      sensor: 'ToF',
-      info: t.t(SectionInfo.scissor),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Expanded(
-            child: StatBox(
-              label: t.t('session.scissorSteps'),
-              value: '${sc.events}',
-              unit: '/ ${session.usedSteps}',
-              badge: p == null
-                  ? null
-                  : ChangeBadge(
-                      delta: (sc.events - p.scissor.events).toDouble(),
-                      higherIsBetter: false,
-                    ),
-            ),
-          ),
-          const SizedBox(width: 8),
-          Expanded(
-            child: StatBox(
-              label: t.t('session.minDistance'),
-              value: t.dec(sc.minAnkleDistanceCm),
-              unit: t.t('unit.cm'),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
 class _VitalsSection extends StatelessWidget {
-  const _VitalsSection({required this.session, required this.previous});
+  const _VitalsSection({required this.session});
   final GaitSession session;
-  final GaitSession? previous;
 
   @override
   Widget build(BuildContext context) {
     final t = S.of(context);
     final v = session.vitals;
-    final p = previous;
     final lowO2 = v.spo2AfterPct < SessionDetailScreen.spo2AlertPct;
 
     return SectionCard(
@@ -629,41 +797,23 @@ class _VitalsSection extends StatelessWidget {
       icon: Icons.favorite_border,
       sensor: 'SpO2',
       info: t.t(SectionInfo.vitals),
-      child: Column(
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Expanded(
-                child: StatBox(
-                  label: t.t('session.hr'),
-                  value: '${v.hrRestBpm} → ${v.hrWalkBpm}',
-                  unit: t.t('unit.bpm'),
-                ),
-              ),
-              const SizedBox(width: 8),
-              Expanded(
-                child: StatBox(
-                  label: t.t('session.o2'),
-                  value: '${t.pct(v.spo2RestPct)} → ${t.pct(v.spo2AfterPct)}',
-                  valueColor: lowO2 ? AppColors.danger : null,
-                ),
-              ),
-            ],
+          Expanded(
+            child: StatBox(
+              label: t.t('session.hr'),
+              value: '${v.hrRestBpm} → ${v.hrWalkBpm}',
+              unit: t.t('unit.bpm'),
+            ),
           ),
-          const SizedBox(height: 8),
-          StatBox(
-            label: t.t('session.pci'),
-            value: t.dec(session.physiologicalCostIndex, 2),
-            unit: t.t('unit.beatsPerMeter'),
-            badge: p == null
-                ? null
-                : ChangeBadge(
-                    delta: session.physiologicalCostIndex - p.physiologicalCostIndex,
-                    fractionDigits: 2,
-                    threshold: 0.01,
-                    higherIsBetter: false,
-                  ),
+          const SizedBox(width: 8),
+          Expanded(
+            child: StatBox(
+              label: t.t('session.o2'),
+              value: '${t.pct(v.spo2RestPct)} → ${t.pct(v.spo2AfterPct)}',
+              valueColor: lowO2 ? AppColors.danger : null,
+            ),
           ),
         ],
       ),

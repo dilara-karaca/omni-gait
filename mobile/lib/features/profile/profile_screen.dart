@@ -3,15 +3,16 @@ import 'package:flutter/material.dart';
 import '../../core/theme/app_colors.dart';
 import '../../data/app_data.dart';
 import '../../data/mock/mock_data.dart';
-import '../../data/models/child_profile.dart';
+import '../../data/models/patient_profile.dart';
+import '../../data/stores/display_prefs.dart';
 import '../../data/stores/reminder_prefs.dart';
 import '../../l10n/locale_controller.dart';
 import '../../l10n/s.dart';
 import '../../shared/widgets/date_block.dart';
 import '../../shared/widgets/tappable.dart';
 
-/// Profil: çocuğun bilgileri, sağlık ekibi, raporlar, randevu, hatırlatıcılar,
-/// cihaz ve ayarlar (dil dahil).
+/// Profil: hasta bilgileri, sağlık ekibi, raporlar, randevu, hatırlatıcılar,
+/// cihaz ve ayarlar (dil ve yazı boyutu dahil).
 class ProfileScreen extends StatefulWidget {
   const ProfileScreen({super.key});
 
@@ -67,6 +68,34 @@ class _ProfileScreenState extends State<ProfileScreen> {
     );
   }
 
+  Future<void> _pickTextSize(S s) {
+    final prefs = DisplayPrefs.instance;
+    return showModalBottomSheet<void>(
+      context: context,
+      showDragHandle: true,
+      builder: (context) => SafeArea(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            for (final size in TextSize.values)
+              ListTile(
+                title: Text(s.t('profile.textSize.${size.name}'),
+                    textScaler: TextScaler.linear(size.scale)),
+                trailing: prefs.textSize.value == size
+                    ? const Icon(Icons.check, color: AppColors.primary)
+                    : null,
+                onTap: () {
+                  prefs.textSize.value = size;
+                  Navigator.of(context).pop();
+                },
+              ),
+            const SizedBox(height: 8),
+          ],
+        ),
+      ),
+    );
+  }
+
   Future<void> _confirmDelete(S s) async {
     final messenger = ScaffoldMessenger.of(context);
     final ok = await showDialog<bool>(
@@ -98,7 +127,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
     final s = S.of(context);
     final muted = theme.colorScheme.onSurfaceVariant;
     final plan = AppData.plan;
-    final child = plan.child;
+    final patient = plan.patient;
     final appt = plan.nextAppointment;
     String hhmm(DateTime d) =>
         '${d.hour.toString().padLeft(2, '0')}:${d.minute.toString().padLeft(2, '0')}';
@@ -147,25 +176,26 @@ class _ProfileScreenState extends State<ProfileScreen> {
       body: ListView(
         padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
         children: [
-          // Çocuğun bilgileri
-          section(s.t('profile.child'), [
+          // Hasta bilgileri
+          section(s.t('profile.patient'), [
             ListTile(
               leading: CircleAvatar(
                 radius: 24,
                 backgroundColor: AppColors.primary.withValues(alpha: 0.15),
-                child: Text(child.name.substring(0, 1),
+                child: Text(patient.name.substring(0, 1),
                     style: const TextStyle(
                         color: AppColors.primary,
                         fontWeight: FontWeight.w700,
                         fontSize: 20)),
               ),
-              title: Text(child.name,
+              title: Text(patient.name,
                   style: theme.textTheme.titleMedium
                       ?.copyWith(fontWeight: FontWeight.w700)),
-              subtitle: Text(s.t('profile.ageValue', {'n': child.ageYears})),
+              subtitle: Text(s.t('profile.ageValue', {'n': patient.ageYears})),
             ),
-            info(s.t('profile.side'), s.t(_sideKey(child.affectedSide))),
-            info(s.t('profile.gmfcs'), s.t('profile.gmfcsValue', {'n': child.gmfcsLevel})),
+            info(s.t('profile.diagnosis'), '${patient.diagnosisYear}'),
+            info(s.t('profile.side'), s.t(_sideKey(patient.affectedSide))),
+            info(s.t('profile.stage'), s.t('profile.stageValue', {'n': patient.stage})),
             Padding(
               padding: const EdgeInsets.fromLTRB(16, 2, 16, 4),
               child: Container(
@@ -175,10 +205,12 @@ class _ProfileScreenState extends State<ProfileScreen> {
                   color: AppColors.primary.withValues(alpha: 0.08),
                   borderRadius: BorderRadius.circular(10),
                 ),
-                child: Text(s.t('gmfcs.${child.gmfcsLevel}'),
+                child: Text(s.t('stage.${patient.stage}'),
                     style: theme.textTheme.bodyMedium),
               ),
             ),
+            if (patient.caregiverName != null)
+              info(s.t('profile.caregiver'), patient.caregiverName!),
             Padding(
               padding: const EdgeInsets.fromLTRB(16, 4, 16, 14),
               child: Text(s.t('profile.enteredByDoctor'),
@@ -249,7 +281,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
           ]),
 
           // Hatırlatıcılar: doktorun / fizyoterapistin planından oluşur.
-          // Ebeveyn sadece bildirimin gelip gelmeyeceğini seçer.
+          // Kullanıcı sadece bildirimin gelip gelmeyeceğini seçer.
           ValueListenableBuilder<Set<String>>(
             valueListenable: _prefs.muted,
             builder: (context, mutedSet, _) {
@@ -274,7 +306,10 @@ class _ProfileScreenState extends State<ProfileScreen> {
                     key: 'med_${m.id}',
                     icon: Icons.medication_outlined,
                     title: m.name,
-                    detail: '${m.dose} · ${m.times.join(', ')}',
+                    detail: [
+                      '${m.dose} · ${m.times.join(', ')}',
+                      if (m.note != null) m.note!,
+                    ].join('\n'),
                     assignedBy: m.assignedBy,
                   ),
                 if (exerciseTimes.isNotEmpty)
@@ -284,14 +319,6 @@ class _ProfileScreenState extends State<ProfileScreen> {
                     title: s.t('profile.remExercise'),
                     detail: exerciseTimes.join(', '),
                     assignedBy: plan.team.physiotherapist,
-                  ),
-                if (plan.orthosis != null)
-                  reminder(
-                    key: 'orthosis',
-                    icon: Icons.accessibility_new,
-                    title: s.t('profile.remOrthosis'),
-                    detail: s.t('task.orthosisHours', {'h': plan.orthosis!.hoursPerDay}),
-                    assignedBy: plan.orthosis!.assignedBy,
                   ),
                 Padding(
                   padding: const EdgeInsets.fromLTRB(16, 4, 16, 14),
@@ -322,6 +349,17 @@ class _ProfileScreenState extends State<ProfileScreen> {
               trailing: const TapArrow(),
               onTap: () async {
                 await _pickLanguage(s);
+                if (mounted) setState(() {});
+              },
+            ),
+            ListTile(
+              leading: const Icon(Icons.text_fields),
+              title: Text(s.t('profile.textSize')),
+              subtitle: Text(
+                  s.t('profile.textSize.${DisplayPrefs.instance.textSize.value.name}')),
+              trailing: const TapArrow(),
+              onTap: () async {
+                await _pickTextSize(s);
                 if (mounted) setState(() {});
               },
             ),

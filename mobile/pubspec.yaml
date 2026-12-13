@@ -1,5 +1,5 @@
 name: omnigait
-description: "OmniGait ebeveyn mobil uygulaması."
+description: "OmniGait mobil uygulaması (Parkinson yürüyüş takibi)."
 publish_to: 'none'
 
 version: 1.0.0+1

@@ -7,7 +7,7 @@ class ExerciseStore {
   ExerciseStore._();
   static final instance = ExerciseStore._();
 
-  final ValueNotifier<Set<String>> doneToday = ValueNotifier({'calf_stretch'});
+  final ValueNotifier<Set<String>> doneToday = ValueNotifier({'big_steps'});
 
   bool isDone(String id) => doneToday.value.contains(id);
 

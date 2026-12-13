@@ -1,4 +1,4 @@
-/// Doktorun ebeveyne bıraktığı not (web panelinden).
+/// Doktorun hastaya bıraktığı not (web panelinden).
 class DoctorNote {
   const DoctorNote({required this.author, required this.date, required this.text});
   final String author;

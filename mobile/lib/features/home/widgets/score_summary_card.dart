@@ -1,11 +1,12 @@
 import 'package:flutter/material.dart';
 
+import '../../../data/analysis/insights.dart';
 import '../../../data/models/gait_session.dart';
 import '../../../l10n/s.dart';
 import '../../../shared/widgets/change_badge.dart';
 import '../../../shared/widgets/score_ring.dart';
 
-/// Yürüyüş skoru, değişim, son ölçüm tarihi ve ortez bilgisi.
+/// Yürüyüş skoru, değişim, son ölçüm tarihi ve ölçüm anındaki ilaç durumu.
 class ScoreSummaryCard extends StatelessWidget {
   const ScoreSummaryCard({
     super.key,
@@ -22,7 +23,7 @@ class ScoreSummaryCard extends StatelessWidget {
     final s = S.of(context);
     final muted = theme.colorScheme.onSurfaceVariant;
     final comparable =
-        previous != null && previous!.withOrthosis == session.withOrthosis;
+        previous != null && previous!.medState == session.medState;
 
     return Card(
       child: Padding(
@@ -44,7 +45,7 @@ class ScoreSummaryCard extends StatelessWidget {
                         ?.copyWith(fontWeight: FontWeight.w700),
                   ),
                   const SizedBox(height: 6),
-                  _OrthosisChip(withOrthosis: session.withOrthosis),
+                  _MedChip(session: session),
                   const SizedBox(height: 8),
                   if (comparable)
                     ChangeBadge(
@@ -61,25 +62,23 @@ class ScoreSummaryCard extends StatelessWidget {
   }
 }
 
-class _OrthosisChip extends StatelessWidget {
-  const _OrthosisChip({required this.withOrthosis});
-  final bool withOrthosis;
+class _MedChip extends StatelessWidget {
+  const _MedChip({required this.session});
+  final GaitSession session;
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final muted = theme.colorScheme.onSurfaceVariant;
     return Row(
-      mainAxisSize: MainAxisSize.min,
       children: [
-        Icon(Icons.accessibility_new,
-            size: 14, color: theme.colorScheme.onSurfaceVariant),
+        Icon(Icons.medication_outlined, size: 14, color: muted),
         const SizedBox(width: 4),
-        Text(
-          S.of(context).t(withOrthosis
-              ? 'common.measuredWithOrthosis'
-              : 'common.measuredWithoutOrthosis'),
-          style: theme.textTheme.bodySmall
-              ?.copyWith(color: theme.colorScheme.onSurfaceVariant),
+        Expanded(
+          child: Text(
+            Insights.medCondition(S.of(context), session),
+            style: theme.textTheme.bodySmall?.copyWith(color: muted),
+          ),
         ),
       ],
     );

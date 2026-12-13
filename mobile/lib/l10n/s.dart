@@ -30,6 +30,16 @@ class S {
   /// Yüzde: Türkçede "%58", diğerlerinde "58%".
   String pct(num v) => lang == 'tr' ? '%${v.round()}' : '${v.round()}%';
 
+  /// Tek ondalıklı yüzde: Türkçede "%3,4", diğerlerinde "3.4%".
+  String pct1(num v) {
+    final d = dec(v.toDouble(), 1);
+    return lang == 'tr' ? '%$d' : '$d%';
+  }
+
+  /// Tam sayıysa ondalıksız ("10"), değilse tek ondalıklı ("8,8").
+  String num1(double v) =>
+      (v - v.roundToDouble()).abs() < 0.05 ? '${v.round()}' : dec(v, 1);
+
   /// Ondalık sayı: Türkçede virgül ("0,87"), diğerlerinde nokta.
   String dec(double v, [int digits = 1]) {
     final s = v.toStringAsFixed(digits);

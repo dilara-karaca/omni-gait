@@ -1,7 +1,7 @@
 import '../../l10n/s.dart';
 
 /// Egzersiz kategorisi.
-enum ExerciseCategory { stretch, strength, balance }
+enum ExerciseCategory { walking, stretch, strength, balance }
 
 extension ExerciseCategoryText on ExerciseCategory {
   String label(S s) => s.t('ex.cat.$name');
@@ -16,6 +16,7 @@ class Exercise {
     required this.category,
     required this.stepCount,
     this.hasNote = false,
+    this.defaultCueBpm,
   });
 
   final String id;
@@ -25,10 +26,16 @@ class Exercise {
   final int stepCount;
   final bool hasNote;
 
+  /// Ritim yardımcısı kullanılan egzersizlerde varsayılan tempo (dakikada vuruş).
+  /// null ise bu egzersizde ritim yardımcısı yoktur.
+  final int? defaultCueBpm;
+
+  bool get usesRhythm => defaultCueBpm != null;
+
   String name(S s) => s.t('ex.$id.name');
 
   List<String> steps(S s) => [for (var i = 1; i <= stepCount; i++) s.t('ex.$id.s$i')];
 
-  /// Kütüphanedeki genel uyarı (ör. "Topuk yerden kalkmamalı").
+  /// Kütüphanedeki genel uyarı (ör. "Bir sandalye yakınınızda olsun").
   String? libraryNote(S s) => hasNote ? s.t('ex.$id.note') : null;
 }

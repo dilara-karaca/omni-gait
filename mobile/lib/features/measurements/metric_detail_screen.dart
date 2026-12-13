@@ -1,14 +1,19 @@
 import 'package:flutter/material.dart';
 
 import '../../core/theme/app_colors.dart';
+import '../../data/analysis/gait_reference.dart';
+import '../../data/analysis/insights.dart';
 import '../../data/analysis/metric_catalog.dart';
 import '../../data/mock/mock_data.dart';
 import '../../data/models/gait_session.dart';
+import '../../shared/charts/arm_swing_chart.dart';
 import '../../shared/charts/foot_heatmap.dart';
+import '../../shared/charts/freeze_timeline.dart';
 import '../../shared/charts/gait_cycle_chart.dart';
 import '../../shared/charts/initial_contact_bar.dart';
 import '../../shared/charts/level_gauge.dart';
 import '../../shared/charts/metric_trend_chart.dart';
+import '../../shared/charts/stride_time_chart.dart';
 import '../../l10n/s.dart';
 import '../../shared/widgets/chart_legend.dart';
 import '../../shared/widgets/section_card.dart';
@@ -47,8 +52,7 @@ class MetricDetailScreen extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text('${s.fullDate(session.date)} · '
-                      '${s.t(session.withOrthosis ? 'common.measuredWithOrthosis' : 'common.measuredWithoutOrthosis')}',
+                  Text('${s.fullDate(session.date)} · ${Insights.medCondition(s, session)}',
                       style: theme.textTheme.bodySmall?.copyWith(color: muted)),
                   const SizedBox(height: 8),
                   Row(
@@ -172,6 +176,33 @@ class _DetailGraph extends StatelessWidget {
     final s = session;
     final t = S.of(context);
     switch (def.graph) {
+      case MetricGraph.freeze:
+        return SectionCard(
+          title: t.t('detail.freezeTitle'),
+          icon: Icons.pan_tool_outlined,
+          info: t.t(SectionInfo.freezing),
+          summary: t.t('detail.freezeSummary'),
+          child: FreezeTimeline(timeline: s.freezing.timeline),
+        );
+      case MetricGraph.strides:
+        return SectionCard(
+          title: t.t('detail.stridesTitle'),
+          icon: Icons.graphic_eq,
+          info: t.t(SectionInfo.rhythm),
+          summary: t.t('detail.stridesSummary'),
+          child: StrideTimeChart(
+            strideTimesS: s.strideTimesS,
+            healthyCvPct: GaitReference.strideCvPct,
+          ),
+        );
+      case MetricGraph.arms:
+        return SectionCard(
+          title: t.t('detail.armsTitle'),
+          icon: Icons.back_hand_outlined,
+          info: t.t(SectionInfo.arms),
+          summary: t.t('detail.armsSummary'),
+          child: ArmSwingChart(arms: s.arms),
+        );
       case MetricGraph.foot:
         return SectionCard(
           title: t.t('detail.footTitle'),
@@ -205,40 +236,6 @@ class _DetailGraph extends StatelessWidget {
             ],
           ),
         );
-      case MetricGraph.knee:
-        final normal =
-            List<double>.generate(101, (i) => MockData.normalKnee(i.toDouble()));
-        return SectionCard(
-          title: t.t('detail.kneeTitle'),
-          icon: Icons.accessibility_new,
-          info: t.t(SectionInfo.knee),
-          summary: t.t('detail.kneeSummary'),
-          child: GaitCycleChart(
-            left: s.knee.left,
-            right: s.knee.right,
-            minY: -10,
-            maxY: 80,
-            bandLower: [for (final v in normal) v - 6],
-            bandUpper: [for (final v in normal) v + 6],
-          ),
-        );
-      case MetricGraph.hip:
-        final normal =
-            List<double>.generate(101, (i) => MockData.normalHip(i.toDouble()));
-        return SectionCard(
-          title: t.t('detail.hipTitle'),
-          icon: Icons.airline_seat_legroom_normal,
-          info: t.t(SectionInfo.hip),
-          summary: t.t('detail.hipSummary'),
-          child: GaitCycleChart(
-            left: s.hip.left,
-            right: s.hip.right,
-            minY: -20,
-            maxY: 60,
-            bandLower: [for (final v in normal) v - 6],
-            bandUpper: [for (final v in normal) v + 6],
-          ),
-        );
       case MetricGraph.muscle:
         return SectionCard(
           title: t.t('detail.muscleTitle'),
@@ -266,7 +263,7 @@ class _DetailGraph extends StatelessWidget {
                 maxY: 120,
                 yInterval: 40,
                 yUnit: '',
-                shadeFrom: 15,
+                shadeFrom: 25,
                 shadeTo: 55,
                 shadeLabel: t.t('chart.muscleShade'),
                 height: 160,

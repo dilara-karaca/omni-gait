@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../../core/theme/app_colors.dart';
+import '../../../data/analysis/insights.dart';
 import '../../../data/analysis/metric_catalog.dart';
 import '../../../data/models/gait_session.dart';
 import '../../../l10n/s.dart';
@@ -72,8 +73,7 @@ class _SessionResultCardState extends State<SessionResultCard> {
                                 ?.copyWith(fontWeight: FontWeight.w700)),
                         const SizedBox(height: 2),
                         Text(
-                          '${t.t(s.withOrthosis ? 'common.withOrthosis' : 'common.withoutOrthosis')} · '
-                          '${t.t('common.steps', {'n': s.usedSteps})}',
+                          Insights.medCondition(t, s),
                           style: theme.textTheme.bodySmall?.copyWith(color: muted),
                         ),
                         const SizedBox(height: 8),

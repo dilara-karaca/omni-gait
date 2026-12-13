@@ -7,6 +7,7 @@ import '../../data/models/care_plan.dart';
 import '../../data/models/exercise.dart';
 import '../../data/stores/exercise_store.dart';
 import '../../l10n/s.dart';
+import 'widgets/rhythm_helper.dart';
 
 /// Egzersiz detayı: anlatım, video alanı, sayaç ve "Tamamladık" butonu.
 class ExerciseDetailScreen extends StatefulWidget {
@@ -144,7 +145,10 @@ class _ExerciseDetailScreenState extends State<ExerciseDetailScreen> {
                         ],
                       ),
                     ),
-                  for (final note in [e.exercise.libraryNote(s), e.note])
+                  for (final (key, note) in [
+                    ('ex.tip', e.exercise.libraryNote(s)),
+                    ('ex.physioNote', e.note),
+                  ])
                     if (note != null)
                     Container(
                       width: double.infinity,
@@ -154,7 +158,7 @@ class _ExerciseDetailScreenState extends State<ExerciseDetailScreen> {
                         borderRadius: BorderRadius.circular(10),
                       ),
                       margin: const EdgeInsets.only(top: 6),
-                      child: Text(s.t('ex.physioNote', {'note': note}),
+                      child: Text(s.t(key, {'note': note}),
                           style: theme.textTheme.bodyMedium
                               ?.copyWith(fontWeight: FontWeight.w500)),
                     ),
@@ -163,6 +167,12 @@ class _ExerciseDetailScreenState extends State<ExerciseDetailScreen> {
             ),
           ),
           const SizedBox(height: 12),
+
+          // Ritim yardımcısı (sadece ritimli egzersizlerde)
+          if (e.rhythmBpm != null) ...[
+            RhythmHelper(bpm: e.rhythmBpm!),
+            const SizedBox(height: 12),
+          ],
 
           // Sayaç
           Card(
@@ -214,7 +224,7 @@ class _ExerciseDetailScreenState extends State<ExerciseDetailScreen> {
               style: FilledButton.styleFrom(backgroundColor: AppColors.success),
               onPressed: _finish,
               child: Text(s.t('ex.finish'),
-                  style: TextStyle(fontSize: 17, fontWeight: FontWeight.w700)),
+                  style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w700)),
             ),
           ),
         ],

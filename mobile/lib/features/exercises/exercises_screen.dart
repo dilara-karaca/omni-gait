@@ -155,6 +155,7 @@ class _ExerciseTile extends StatelessWidget {
   final VoidCallback onToggle;
 
   static IconData iconOf(ExerciseCategory c) => switch (c) {
+        ExerciseCategory.walking => Icons.directions_walk,
         ExerciseCategory.stretch => Icons.self_improvement,
         ExerciseCategory.strength => Icons.fitness_center,
         ExerciseCategory.balance => Icons.accessibility_new,

@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../core/theme/app_colors.dart';
-import '../../data/analysis/gait_metrics.dart';
+import '../../data/analysis/metric_catalog.dart';
 import '../../data/mock/mock_data.dart';
 import '../../data/models/gait_session.dart';
 import '../../l10n/s.dart';
@@ -86,10 +86,10 @@ class _ProgressScreenState extends State<ProgressScreen> {
                     ),
                   ],
                 ),
-                if (_older.withOrthosis != _newer.withOrthosis) ...[
+                if (_older.medState != _newer.medState) ...[
                   const SizedBox(height: 10),
                   Text(
-                    s.t('progress.orthosisWarn'),
+                    s.t('progress.medWarn'),
                     style: theme.textTheme.bodySmall?.copyWith(
                         color: AppColors.warning, fontWeight: FontWeight.w600),
                   ),
@@ -151,27 +151,11 @@ class _CompareTable extends StatelessWidget {
     final s = S.of(context);
     final muted = theme.colorScheme.onSurfaceVariant;
 
-    double kneeMid(GaitSession x) =>
-        (GaitMetrics.midStance(x.knee.left) + GaitMetrics.midStance(x.knee.right)) / 2;
-
-    // ad, eski, yeni, değer farkı, yüksek olması iyi mi, gösterim
+    // Karşılaştırma tablosu ölçüm kataloğundan oluşur (ad, birim, iyi yön aynı).
     final rows = <_Row>[
-      _Row(s.t('metric.score.name'), older.score.toDouble(), newer.score.toDouble(), true,
-          (v) => '${v.round()}'),
-      _Row(s.t('metric.heel_left.name'), older.foot.left.heelContactPct,
-          newer.foot.left.heelContactPct, true, (v) => s.pct(v)),
-      _Row(s.t('metric.heel_right.name'), older.foot.right.heelContactPct,
-          newer.foot.right.heelContactPct, true, (v) => s.pct(v)),
-      _Row(s.t('metric.symmetry.name'), older.spatio.stepTimeSymmetryPct,
-          newer.spatio.stepTimeSymmetryPct, true, (v) => s.pct(v)),
-      _Row(s.t('metric.knee_stance.name'), kneeMid(older), kneeMid(newer), false,
-          (v) => '${v.round()}°'),
-      _Row(s.t('metric.speed.name'), older.spatio.speedMps, newer.spatio.speedMps, true,
-          (v) => '${s.dec(v, 2)} ${s.t('unit.mps')}'),
-      _Row(s.t('metric.pci.name'), older.physiologicalCostIndex,
-          newer.physiologicalCostIndex, false, (v) => s.dec(v, 2)),
-      _Row(s.t('metric.scissor.name'), older.scissor.events.toDouble(),
-          newer.scissor.events.toDouble(), false, (v) => '${v.round()}'),
+      for (final d in MetricCatalog.all)
+        _Row(d.name(s), d.extract(older), d.extract(newer), d.higherIsBetter,
+            (v) => d.format(s, v)),
     ];
 
     Widget cell(String t, {TextAlign align = TextAlign.end, TextStyle? style}) =>

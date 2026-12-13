@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 
-/// (i) butonuna basınca açılan, ebeveyn diliyle kısa açıklama.
+/// (i) butonuna basınca açılan, sade dille kısa açıklama.
 Future<void> showInfoSheet(BuildContext context, String title, String text) {
   final theme = Theme.of(context);
   return showModalBottomSheet<void>(

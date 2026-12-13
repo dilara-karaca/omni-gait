@@ -5,11 +5,14 @@ import '../../../data/models/daily_task.dart';
 import '../../../data/stores/exercise_store.dart';
 import '../../../l10n/s.dart';
 
-/// "Bugünün görevleri": egzersiz, ortez, ilaç. Ebeveyn işaretler.
+/// "Bugünün görevleri": ilaç saatleri ve egzersizler. Kullanıcı işaretler.
 /// Egzersizler Egzersizler ekranıyla ortak tutulur.
 class TodayTasksCard extends StatefulWidget {
-  const TodayTasksCard({super.key, required this.tasks});
+  const TodayTasksCard({super.key, required this.tasks, required this.now});
   final List<DailyTask> tasks;
+
+  /// Sıradaki ilaç saatini bulmak için şimdiki zaman.
+  final DateTime now;
 
   @override
   State<TodayTasksCard> createState() => _TodayTasksCardState();
@@ -18,7 +21,7 @@ class TodayTasksCard extends StatefulWidget {
 class _TodayTasksCardState extends State<TodayTasksCard> {
   final _store = ExerciseStore.instance;
 
-  /// Egzersiz dışındaki görevlerin durumu (ortez, ilaç).
+  /// Egzersiz dışındaki görevlerin (ilaç) durumu.
   late final Map<String, bool> _otherDone = {
     for (final t in widget.tasks)
       if (t.exerciseId == null) t.id: false,
@@ -26,7 +29,6 @@ class _TodayTasksCardState extends State<TodayTasksCard> {
 
   IconData _icon(TaskType t) => switch (t) {
         TaskType.exercise => Icons.directions_walk,
-        TaskType.orthosis => Icons.accessibility_new,
         TaskType.medication => Icons.medication_outlined,
       };
 
@@ -39,6 +41,17 @@ class _TodayTasksCardState extends State<TodayTasksCard> {
     } else {
       setState(() => _otherDone[t.id] = !(_otherDone[t.id] ?? false));
     }
+  }
+
+  /// Bugün henüz saati gelmemiş ilk ilaç ("12:00"), yoksa null.
+  String? get _nextDose {
+    final n = widget.now;
+    final hhmm =
+        '${n.hour.toString().padLeft(2, '0')}:${n.minute.toString().padLeft(2, '0')}';
+    for (final t in widget.tasks) {
+      if (t.type == TaskType.medication && t.time!.compareTo(hhmm) > 0) return t.time;
+    }
+    return null;
   }
 
   @override
@@ -73,6 +86,29 @@ class _TodayTasksCardState extends State<TodayTasksCard> {
                     ],
                   ),
                 ),
+                if (_nextDose != null)
+                  Padding(
+                    padding: const EdgeInsets.only(top: 6, right: 8),
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                      decoration: BoxDecoration(
+                        color: AppColors.primary.withValues(alpha: 0.10),
+                        borderRadius: BorderRadius.circular(10),
+                      ),
+                      child: Row(
+                        children: [
+                          const Icon(Icons.alarm, size: 18, color: AppColors.primary),
+                          const SizedBox(width: 6),
+                          Expanded(
+                            child: Text(s.t('home.nextDose', {'time': _nextDose}),
+                                style: theme.textTheme.bodyMedium?.copyWith(
+                                    fontWeight: FontWeight.w600,
+                                    color: AppColors.primary)),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
                 const SizedBox(height: 4),
                 for (final t in tasks)
                   InkWell(

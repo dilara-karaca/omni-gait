@@ -1,8 +1,8 @@
 import 'package:flutter/foundation.dart';
 
-/// Ebeveynin bildirim tercihleri. Hatırlatıcıların KENDİSİ doktorun planından gelir;
-/// ebeveyn sadece bildirimin gelip gelmeyeceğini seçer.
-/// Anahtar örnekleri: 'med_med_vitd', 'exercises', 'orthosis'.
+/// Bildirim tercihleri. Hatırlatıcıların KENDİSİ doktorun planından gelir;
+/// kullanıcı sadece bildirimin gelip gelmeyeceğini seçer.
+/// Anahtar örnekleri: 'med_levodopa', 'exercises'.
 class ReminderPrefs {
   ReminderPrefs._();
   static final instance = ReminderPrefs._();

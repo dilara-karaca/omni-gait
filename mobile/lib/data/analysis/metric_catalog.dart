@@ -3,15 +3,17 @@ import 'dart:math' as math;
 import '../../l10n/s.dart';
 import '../app_data.dart';
 import '../models/gait_session.dart';
-import 'gait_metrics.dart';
 
 /// Bir sonucun durumu: e-Nabız'daki "Normal / Referans Dışı" karşılığı.
 enum MetricStatus { onTarget, watch }
 
-/// Sonucun detay sayfasında gösterilecek grafik.
-enum MetricGraph { none, foot, knee, hip, muscle }
+/// Sonucun detay sayfasında gösterilecek ayrıntılı grafik.
+enum MetricGraph { none, freeze, strides, arms, foot, muscle }
 
-/// Ebeveyne gösterilen tek bir ölçüm satırının tanımı.
+/// Ölçümler ekranındaki gruplar (hedefte olan ölçümler bu başlıklar altında toplanır).
+enum MetricGroup { walking, freezing, armsPosture, foot, body }
+
+/// Kullanıcıya gösterilen tek bir ölçüm satırının tanımı.
 class MetricDef {
   const MetricDef({
     required this.id,
@@ -32,21 +34,21 @@ class MetricDef {
   final bool higherIsBetter;
   final double Function(GaitSession s) extract;
 
-  /// Değeri birimiyle yazar: "%58", "24°", "0,87 m/sn".
+  /// Değeri birimiyle yazar: "%58", "24°", "1,02 m/sn".
   final String Function(S s, double v) format;
   final double axisMin;
   final double axisMax;
   final double axisStep;
   final MetricGraph graph;
 
-  /// Doktorun bu çocuk için girdiği hedef.
+  /// Doktorun bu hasta için girdiği hedef.
   /// Web panelinden gelir; doktor girmemişse sınır değer kullanılır (her zaman hedefte sayılır).
   double get target =>
       AppData.plan.targets[id] ?? (higherIsBetter ? axisMin : axisMax);
 
   String name(S s) => s.t('metric.$id.name');
 
-  /// Ebeveyn diliyle 1–2 cümlelik açıklama.
+  /// Sade dille 1–2 cümlelik açıklama.
   String plain(S s) => s.t('metric.$id.plain');
 
   String sensor(S s) => s.t('sensor.$sensorKey');
@@ -74,13 +76,11 @@ abstract final class MetricCatalog {
 
   static const _levels = ['level.low', 'level.medium', 'level.high'];
 
-  static double _kneeStance(GaitSession s) =>
-      (GaitMetrics.midStance(s.knee.left) + GaitMetrics.midStance(s.knee.right)) / 2;
-
   static double _calf(GaitSession s) =>
       math.max(s.calfMuscle.left.level.index, s.calfMuscle.right.level.index).toDouble();
 
-  /// Ölçüm tablosundaki satırlar (sırası ekrandaki sıradır).
+  /// Ölçüm tablosundaki satırlar. Sırası ekrandaki sıradır:
+  /// Parkinson'da en önemli olanlar (donma, hız, adım boyu, dönüş) üstte.
   static final List<MetricDef> all = [
     MetricDef(
       id: 'score',
@@ -93,48 +93,108 @@ abstract final class MetricCatalog {
       axisStep: 20,
     ),
     MetricDef(
-      id: 'heel_left',
-      sensorKey: 'insole',
-      higherIsBetter: true,
-      extract: (s) => s.foot.left.heelContactPct,
-      format: _pct,
-      axisMin: 0,
-      axisMax: 100,
-      axisStep: 20,
-      graph: MetricGraph.foot,
-    ),
-    MetricDef(
-      id: 'heel_right',
-      sensorKey: 'insole',
-      higherIsBetter: true,
-      extract: (s) => s.foot.right.heelContactPct,
-      format: _pct,
-      axisMin: 0,
-      axisMax: 100,
-      axisStep: 20,
-      graph: MetricGraph.foot,
-    ),
-    MetricDef(
-      id: 'knee_stance',
-      sensorKey: 'motion',
+      id: 'freezing',
+      sensorKey: 'footMotion',
       higherIsBetter: false,
-      extract: _kneeStance,
+      extract: (s) => s.freezing.count.toDouble(),
+      format: (s, v) => s.t('common.times', {'n': v.round()}),
+      axisMin: 0,
+      axisMax: 6,
+      axisStep: 2,
+      graph: MetricGraph.freeze,
+    ),
+    MetricDef(
+      id: 'speed',
+      sensorKey: 'insoleMotion',
+      higherIsBetter: true,
+      extract: (s) => s.spatio.speedMps,
+      format: (s, v) => '${s.dec(v, 2)} ${s.t('unit.mps')}',
+      axisMin: 0.6,
+      axisMax: 1.4,
+      axisStep: 0.2,
+    ),
+    MetricDef(
+      id: 'stride_length',
+      sensorKey: 'insoleMotion',
+      higherIsBetter: true,
+      extract: (s) => s.spatio.strideLengthM,
+      format: (s, v) => '${(v * 100).round()} ${s.t('unit.cm')}',
+      axisMin: 0.6,
+      axisMax: 1.4,
+      axisStep: 0.2,
+    ),
+    MetricDef(
+      id: 'turn_time',
+      sensorKey: 'waist',
+      higherIsBetter: false,
+      extract: (s) => s.turning.durationS,
+      format: (s, v) => '${s.num1(v)} ${s.t('common.seconds')}',
+      axisMin: 1,
+      axisMax: 5,
+      axisStep: 1,
+    ),
+    MetricDef(
+      id: 'variability',
+      sensorKey: 'insoleMotion',
+      higherIsBetter: false,
+      extract: (s) => s.spatio.strideTimeCvPct,
+      format: (s, v) => s.pct1(v),
+      axisMin: 0,
+      axisMax: 8,
+      axisStep: 2,
+      graph: MetricGraph.strides,
+    ),
+    MetricDef(
+      id: 'arm_left',
+      sensorKey: 'wrist',
+      higherIsBetter: true,
+      extract: (s) => s.arms.left.amplitudeDeg,
       format: _deg,
       axisMin: 0,
+      axisMax: 50,
+      axisStep: 10,
+      graph: MetricGraph.arms,
+    ),
+    MetricDef(
+      id: 'arm_right',
+      sensorKey: 'wrist',
+      higherIsBetter: true,
+      extract: (s) => s.arms.right.amplitudeDeg,
+      format: _deg,
+      axisMin: 0,
+      axisMax: 50,
+      axisStep: 10,
+      graph: MetricGraph.arms,
+    ),
+    MetricDef(
+      id: 'clearance',
+      sensorKey: 'distance',
+      higherIsBetter: true,
+      extract: (s) => math.min(s.clearance.left, s.clearance.right),
+      format: (s, v) => '${s.num1(v)} ${s.t('unit.cm')}',
+      axisMin: 0,
+      axisMax: 16,
+      axisStep: 4,
+    ),
+    MetricDef(
+      id: 'trunk_lean',
+      sensorKey: 'waist',
+      higherIsBetter: false,
+      extract: (s) => s.trunk.forwardLeanDeg,
+      format: _deg,
+      axisMin: 0,
+      axisMax: 25,
+      axisStep: 5,
+    ),
+    MetricDef(
+      id: 'double_support',
+      sensorKey: 'insole',
+      higherIsBetter: false,
+      extract: (s) => s.spatio.doubleSupportPct,
+      format: _pct,
+      axisMin: 15,
       axisMax: 40,
-      axisStep: 10,
-      graph: MetricGraph.knee,
-    ),
-    MetricDef(
-      id: 'pelvis_tilt',
-      sensorKey: 'motion',
-      higherIsBetter: false,
-      extract: (s) => s.pelvis.anteriorTiltDeg,
-      format: _deg,
-      axisMin: 0,
-      axisMax: 30,
-      axisStep: 10,
-      graph: MetricGraph.hip,
+      axisStep: 5,
     ),
     MetricDef(
       id: 'symmetry',
@@ -142,29 +202,20 @@ abstract final class MetricCatalog {
       higherIsBetter: true,
       extract: (s) => s.spatio.stepTimeSymmetryPct,
       format: _pct,
-      axisMin: 60,
+      axisMin: 70,
       axisMax: 100,
       axisStep: 10,
     ),
     MetricDef(
-      id: 'speed',
-      sensorKey: 'motion',
+      id: 'heel_contact',
+      sensorKey: 'insole',
       higherIsBetter: true,
-      extract: (s) => s.spatio.speedMps,
-      format: (s, v) => '${s.dec(v, 2)} ${s.t('unit.mps')}',
-      axisMin: 0.4,
-      axisMax: 1.4,
-      axisStep: 0.2,
-    ),
-    MetricDef(
-      id: 'scissor',
-      sensorKey: 'distance',
-      higherIsBetter: false,
-      extract: (s) => s.scissor.events.toDouble(),
-      format: (s, v) => s.t('common.steps', {'n': v.round()}),
+      extract: (s) => s.heelContactAvgPct,
+      format: _pct,
       axisMin: 0,
-      axisMax: 10,
-      axisStep: 2,
+      axisMax: 100,
+      axisStep: 20,
+      graph: MetricGraph.foot,
     ),
     MetricDef(
       id: 'calf',
@@ -176,16 +227,6 @@ abstract final class MetricCatalog {
       axisMax: 2,
       axisStep: 1,
       graph: MetricGraph.muscle,
-    ),
-    MetricDef(
-      id: 'pci',
-      sensorKey: 'pulse',
-      higherIsBetter: false,
-      extract: (s) => s.physiologicalCostIndex,
-      format: (s, v) => s.dec(v, 2),
-      axisMin: 0,
-      axisMax: 1.2,
-      axisStep: 0.3,
     ),
     MetricDef(
       id: 'spo2_after',
@@ -201,6 +242,27 @@ abstract final class MetricCatalog {
 
   static MetricDef byId(String id) => all.firstWhere((d) => d.id == id);
 
+  /// Her ölçümün grubu. Yeni ölçüm eklenirse buraya da eklenmeli.
+  static const _groupOf = {
+    'score': MetricGroup.walking,
+    'speed': MetricGroup.walking,
+    'stride_length': MetricGroup.walking,
+    'variability': MetricGroup.walking,
+    'double_support': MetricGroup.walking,
+    'symmetry': MetricGroup.walking,
+    'freezing': MetricGroup.freezing,
+    'turn_time': MetricGroup.freezing,
+    'arm_left': MetricGroup.armsPosture,
+    'arm_right': MetricGroup.armsPosture,
+    'trunk_lean': MetricGroup.armsPosture,
+    'clearance': MetricGroup.foot,
+    'heel_contact': MetricGroup.foot,
+    'calf': MetricGroup.body,
+    'spo2_after': MetricGroup.body,
+  };
+
+  static MetricGroup groupOf(MetricDef d) => _groupOf[d.id] ?? MetricGroup.body;
+
   static List<MetricResult> evaluate(GaitSession s) =>
       [for (final d in all) MetricResult(d, d.extract(s))];
 
@@ -208,7 +270,7 @@ abstract final class MetricCatalog {
   static String sentence(S t, MetricDef d, GaitSession s, GaitSession? prev) {
     final v = d.extract(s);
     var trend = '';
-    if (prev != null && prev.withOrthosis == s.withOrthosis) {
+    if (prev != null && prev.medState == s.medState) {
       final pv = d.extract(prev);
       if (d.format(t, pv) == d.format(t, v)) {
         trend = t.t('trend.same');

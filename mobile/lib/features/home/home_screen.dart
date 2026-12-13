@@ -22,7 +22,7 @@ class HomeScreen extends StatelessWidget {
 
     // Şimdilik örnek veri. Gerçek veri gelince sadece bu kaynak değişecek.
     final plan = AppData.plan;
-    final child = plan.child;
+    final patient = plan.patient;
     final now = MockData.latest;
     final prev = MockData.previous;
 
@@ -38,10 +38,10 @@ class HomeScreen extends StatelessWidget {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text(s.t('home.greeting', {'name': child.parentName}),
+                      Text('${s.t('home.greeting')}, ${patient.name}',
                           style: theme.textTheme.bodyMedium?.copyWith(color: muted)),
                       const SizedBox(height: 2),
-                      Text(s.t('home.title', {'child': child.name}),
+                      Text(s.t('home.title'),
                           style: theme.textTheme.headlineSmall
                               ?.copyWith(fontWeight: FontWeight.w700)),
                     ],
@@ -87,7 +87,10 @@ class HomeScreen extends StatelessWidget {
             LatestResultsCard(session: now),
             const SizedBox(height: 10),
 
-            TodayTasksCard(tasks: DailyTask.forDay(plan, DateTime.now().weekday)),
+            TodayTasksCard(
+              tasks: DailyTask.forDay(plan, DateTime.now().weekday),
+              now: DateTime.now(),
+            ),
             const SizedBox(height: 10),
 
             if (plan.latestNote != null) DoctorNoteCard(note: plan.latestNote!),
